@@ -1,5 +1,13 @@
 package thebetweenlands.common.entity.creature;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+
+import org.jetbrains.annotations.Nullable;
+
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -8,11 +16,14 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.DifficultyInstance;
-import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
-import org.jetbrains.annotations.Nullable;
 import thebetweenlands.api.audio.EntitySoundInstance;
 import thebetweenlands.api.entity.MusicPlayer;
 import thebetweenlands.client.audio.EntityMusicLayers;
@@ -20,8 +31,6 @@ import thebetweenlands.client.audio.GreeblingMusicInstance;
 import thebetweenlands.common.entity.BLEntity;
 import thebetweenlands.common.registries.ParticleRegistry;
 import thebetweenlands.common.registries.SoundRegistry;
-
-import java.util.List;
 
 public class Greebling extends Mob implements BLEntity, MusicPlayer {
 	protected static final byte EVENT_START_DISAPPEARING = 40;
@@ -72,7 +81,19 @@ public class Greebling extends Mob implements BLEntity, MusicPlayer {
 			this.setGreeblingType(this.getRandom().nextInt(2));
 		}
 
-		this.getEntityData().set(FACING, Direction.Plane.HORIZONTAL.getRandomDirection(this.getRandom()));
+		List<Direction> facings = new ArrayList<>(4);
+		facings.addAll(Arrays.asList(Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST));
+
+		Collections.shuffle(facings);
+
+		for(Direction facing : facings) {
+			BlockPos offset = blockPosition().relative(facing);
+			if(level.isEmptyBlock(offset) && level.isEmptyBlock(offset.below())) {
+				this.getEntityData().set(FACING, facing);
+			}
+			else
+				this.getEntityData().set(FACING, Direction.Plane.HORIZONTAL.getRandomDirection(this.getRandom()));
+		}
 
 		return spawnGroupData;
 	}

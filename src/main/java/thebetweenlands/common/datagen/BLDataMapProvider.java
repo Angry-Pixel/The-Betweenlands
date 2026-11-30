@@ -424,7 +424,6 @@ public class BLDataMapProvider extends DataMapProvider {
 								(int) TheBetweenlands.CAVE_START, (int) TheBetweenlands.LAYER_HEIGHT + 3, 32, 16, groupSpawnRadius_base, 1000, canSpawnOnWater_base,
 								canSpawnInWater_base, constantWeight_base),
 
-						// TODO these need spawn rules for direction facing on top of block
 						new BaseSpawnProperties(EntityRegistry.GREEBLING.get(), (short) 20, (short) 100, true, 1, 2,
 								(int) TheBetweenlands.CAVE_START, (int) TheBetweenlands.LAYER_HEIGHT + 3, 64, spawnCheckRangeY_base, 4, 2400, canSpawnOnWater_base,
 								canSpawnInWater_base, constantWeight_base)
@@ -478,7 +477,6 @@ public class BLDataMapProvider extends DataMapProvider {
 		
 		var patchyIslandsTree = new BiomeSpawnerZone(new TreeSpawnEntry(),
 				List.of(
-						// TODO This needs spawn rules to sometimes spawn riding a gecko (1:10)
 						new BaseSpawnProperties(EntityRegistry.SPORELING.get(), (short) 80, (short) 100, true, 2, 5,
 								(int) TheBetweenlands.LAYER_HEIGHT, (int) TheBetweenlands.LAYER_HEIGHT + 8, 32, spawnCheckRangeY_base, groupSpawnRadius_base, spawningInterval_base,
 								canSpawnOnWater_base, canSpawnInWater_base, constantWeight_base)

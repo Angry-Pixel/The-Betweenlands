@@ -1,5 +1,8 @@
 package thebetweenlands.common.entity.creature;
 
+import org.jetbrains.annotations.Nullable;
+import org.joml.Vector3f;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -9,10 +12,20 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.Mth;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.goal.*;
+import net.minecraft.world.entity.ai.goal.AvoidEntityGoal;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.PanicGoal;
+import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -21,8 +34,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.EventHooks;
-import org.jetbrains.annotations.Nullable;
-import org.joml.Vector3f;
 import thebetweenlands.common.entity.BLEntity;
 import thebetweenlands.common.entity.ai.goals.FollowTargetGoal;
 import thebetweenlands.common.entity.ai.goals.JumpRandomlyGoal;
@@ -225,6 +236,17 @@ public class Sporeling extends PathfinderMob implements BLEntity {
 				shroom.startRiding(this);
 			}
 		}
+
+		if(this.isAlive() & level.getRandom().nextInt(10) == 0) {
+			Gecko gecko = new Gecko(EntityRegistry.GECKO.get(), this.level());
+			gecko.moveTo(this.getX(), this.getY(), this.getZ(), level.getRandom().nextFloat() * 360.0F, 0.0F);
+			if(!level.containsAnyLiquid(gecko.getBoundingBox()) && level.noCollision(gecko)) {
+				EventHooks.finalizeMobSpawn(gecko, level, difficulty, spawnType, null);
+				level.addFreshEntity(gecko);
+				startRiding(gecko);
+			}
+		}
+
 		return super.finalizeSpawn(level, difficulty, spawnType, spawnGroupData);
 	}
 
