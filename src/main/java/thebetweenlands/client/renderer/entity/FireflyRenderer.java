@@ -1,9 +1,10 @@
 package thebetweenlands.client.renderer.entity;
 
-import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.systems.RenderSystem;
+import org.joml.Quaternionf;
+
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -14,7 +15,6 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
-import org.joml.Quaternionf;
 import thebetweenlands.client.BLModelLayers;
 import thebetweenlands.client.model.entity.FireflyModel;
 import thebetweenlands.client.renderer.entity.layers.AlphaGlowLayer;
@@ -41,8 +41,12 @@ public class FireflyRenderer extends MobRenderer<Firefly, FireflyModel> {
 		this.layer.setAlpha(entity.getGlowTicks(partialTicks) / 20.0F * (float) Math.min(glowStrength, 1.0D));
 
 		stack.pushPose();
-		stack.translate(0, Math.sin((entity.tickCount + partialTicks) / 10.0F) * 0.15F, 0);
+		
+		stack.translate(0, -1.125F - Math.sin((entity.tickCount + partialTicks) / 10.0F) * 0.15F, 0);
 		super.render(entity, entityYaw, partialTicks, stack, buffer, light);
+		stack.popPose();
+		stack.pushPose();
+		stack.translate(0, 0.325F -Math.sin((entity.tickCount + partialTicks) / 10.0F) * 0.15F, 0);
 		renderFireflyGlow(stack, buffer.getBuffer(RenderType.entityTranslucentEmissive(GLOW)), glowStrength * 0.4f);
 		stack.popPose();
 

@@ -49,7 +49,7 @@ public class Chiromaw extends FlyingMonster {
 		this.goalSelector.addGoal(0, new FloatGoal(this));
 		this.goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.0D, true));
 		this.goalSelector.addGoal(2, new WaterAvoidingRandomFlyingGoal(this, 0.5D));
-		this.goalSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, true).setUnseenMemoryTicks(160));
+		this.targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, true).setUnseenMemoryTicks(160));
 	}
 
 	@Override

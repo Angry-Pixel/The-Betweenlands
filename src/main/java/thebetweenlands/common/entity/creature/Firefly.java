@@ -30,7 +30,7 @@ import thebetweenlands.common.registries.SoundRegistry;
 import thebetweenlands.common.world.storage.BetweenlandsWorldStorage;
 import thebetweenlands.common.world.storage.WorldStorageGetter;
 
-public class Firefly extends PathfinderMob implements BLEntityWithSpawnRules <Firefly> {
+public class Firefly extends FlyingCreature implements BLEntityWithSpawnRules <Firefly> {
 
 	private static final EntityDataAccessor<Float> GLOW_STRENGTH = SynchedEntityData.defineId(Firefly.class, EntityDataSerializers.FLOAT);
 
