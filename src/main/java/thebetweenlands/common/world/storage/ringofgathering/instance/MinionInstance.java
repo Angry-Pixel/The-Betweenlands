@@ -1,9 +1,10 @@
-package thebetweenlands.common.world.storage.ringofgathering;
+package thebetweenlands.common.world.storage.ringofgathering.instance;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
+import thebetweenlands.common.world.storage.ringofgathering.MinionStatus;
 
 /**
  * Dedicated class for dealing with a <i>loaded</i> minion
