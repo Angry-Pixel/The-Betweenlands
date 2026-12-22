@@ -23,6 +23,7 @@ import thebetweenlands.common.handler.ItemEquipmentHandler;
 import thebetweenlands.common.handler.MagicItemMagnetHandler;
 import thebetweenlands.common.handler.PlayerDecayHandler;
 import thebetweenlands.common.handler.PlayerGunkHandler;
+import thebetweenlands.common.handler.RingOfGatheringHandler;
 import thebetweenlands.common.handler.ShieldHandler;
 import thebetweenlands.common.handler.SimulacrumHandler;
 import thebetweenlands.common.handler.VolarkiteMountHandler;
@@ -48,6 +49,7 @@ public class CommonEvents {
 		SimulacrumHandler.init();
 		WorldEventHandler.init();
 		PlayerGunkHandler.init();
+		RingOfGatheringHandler.init();
 		NeoForge.EVENT_BUS.register(WorldSpawnerEventHandler.class);
 		NeoForge.EVENT_BUS.addListener(CommonEvents::syncAspects);
 		NeoForge.EVENT_BUS.addListener(CommonEvents::tickSwarm);

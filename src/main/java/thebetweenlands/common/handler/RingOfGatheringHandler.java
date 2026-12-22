@@ -1,0 +1,66 @@
+package thebetweenlands.common.handler;
+
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.level.ChunkEvent;
+import net.neoforged.neoforge.event.level.LevelEvent;
+
+public class RingOfGatheringHandler {
+
+	public static void init() {
+		NeoForge.EVENT_BUS.addListener(RingOfGatheringHandler::onWorldSave);
+		NeoForge.EVENT_BUS.addListener(RingOfGatheringHandler::onEntityLoad);
+		NeoForge.EVENT_BUS.addListener(RingOfGatheringHandler::onEntityRemoval);
+		NeoForge.EVENT_BUS.addListener(RingOfGatheringHandler::onChunkSave);
+		NeoForge.EVENT_BUS.addListener(RingOfGatheringHandler::onPlayerSave);
+		
+		// Note: ChunkEvent.Load is called after that chunk's entities have been added to the world, so it's not super useful
+	}
+	
+	public static void onWorldSave(LevelEvent.Save event) {
+		// Save all minion entity data
+		
+	}
+
+	public static void onEntityLoad(EntityJoinLevelEvent event) {
+		if (event.getLevel().isClientSide()) {
+			// Only run on the server
+			return;
+		}
+
+		if (event.loadedFromDisk()) {
+			// Only run when an entity is set to be loaded from file
+			// We need to:
+			// 1. Prevent any minions with an outdated generation from spawning
+			// 2. Update the status of any minions to ALIVE
+			
+		} else {
+			// The entity is probably changing dimensions
+			
+		}
+	}
+	
+	public static void onEntityRemoval(EntityLeaveLevelEvent event) {
+		// Update minion data (e.g. mark minion as unloaded)... probably
+		// Also, update minion last seen and minion NBT
+		
+	}
+
+	public static void onChunkUnload(ChunkEvent.Unload event) {
+		// Update minion data (e.g. mark minions that were in this chunk as unloaded)... probably
+		// Also, update minion last seen and minion NBT
+		
+	}
+	
+	public static void onChunkSave(ChunkEvent.Save event) {
+		// Update minion data
+		
+	}
+
+	public static void onPlayerSave(PlayerEvent.SaveToFile event) {
+		// Save minion data to file
+		
+	}
+}
