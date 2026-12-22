@@ -168,7 +168,7 @@ public final class GunkData {
 		return true;
 	}
 	
-	public static void onPlayerTick(PlayerTickEvent.Post event) {
+	public static void onPlayerTickPost(PlayerTickEvent.Post event) {
 		Player player = event.getEntity();
 		if(player.level().isClientSide() || !isGunkEnabled(player)) {
 			return;
@@ -185,7 +185,7 @@ public final class GunkData {
 		tickMoveThroughWaterPlants(player);
 	}
 	
-	public static void onPlayerTick2(PlayerTickEvent.Pre event) {
+	public static void onPlayerTickPre(PlayerTickEvent.Pre event) {
 		Player player = event.getEntity();
 		if(player.level().isClientSide() || !isGunkEnabled(player)) {
 			return;

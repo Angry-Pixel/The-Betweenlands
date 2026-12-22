@@ -19,8 +19,8 @@ public class PlayerGunkHandler {
 	public static final ResourceLocation GUNK_SLOWDOWN_MODIFIER = TheBetweenlands.prefix("gunk_penalty");
 	
 	public static void init() {
-		NeoForge.EVENT_BUS.addListener(GunkData::onPlayerTick);
-		NeoForge.EVENT_BUS.addListener(GunkData::onPlayerTick2);
+		NeoForge.EVENT_BUS.addListener(GunkData::onPlayerTickPost);
+		NeoForge.EVENT_BUS.addListener(GunkData::onPlayerTickPre);
 		NeoForge.EVENT_BUS.addListener(PlayerGunkHandler::modifyPlayerSwimSpeed);
 	}
 	
@@ -28,6 +28,8 @@ public class PlayerGunkHandler {
 		Player player = e.getEntity();
 		AttributeMap attributes = player.getAttributes();
 		AttributeInstance swimSpeed = attributes.getInstance(NeoForgeMod.SWIM_SPEED);
+		
+		// TODO Don't slow the player down any more than they would be if they weren't in swim mode
 		
 		if(shouldApplyGunkSlowdown(player) && player.hasData(AttachmentRegistry.GUNK)) {
 			GunkData gunkData = player.getData(AttachmentRegistry.GUNK);
