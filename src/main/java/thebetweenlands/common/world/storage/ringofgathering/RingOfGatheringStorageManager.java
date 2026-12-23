@@ -1,0 +1,135 @@
+package thebetweenlands.common.world.storage.ringofgathering;
+
+import java.util.Objects;
+import java.util.UUID;
+
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.storage.DimensionDataStorage;
+import net.neoforged.neoforge.attachment.IAttachmentHolder;
+import thebetweenlands.common.registries.AttachmentRegistry;
+import thebetweenlands.common.world.storage.ringofgathering.instance.RingOfGatheringData;
+
+/**
+ * Helper for managing the persistent player storage for the Ring of Gathering.
+ * 
+ * Exactly one instance is associated with a {@link MinecraftServer}, via a data attachment to
+ */
+public class RingOfGatheringStorageManager {
+	private final ServerLevel level;
+	private final MinecraftServer server;
+	
+	private RingOfGatheringStorageManager(ServerLevel level) {
+		this.level  = Objects.requireNonNull(level);
+		this.server = Objects.requireNonNull(level.getServer());
+		
+		assert this.isValid();
+	}
+	
+	// #region attachment creation
+	/**
+	 * Creates a new Ring of Gathering Storage Manager for the target, if and only if it's the {@link MinecraftServer#overworld primary level} of a {@link MinecraftServer}
+	 * @param level
+	 * @return
+	 */
+	public static RingOfGatheringStorageManager create(IAttachmentHolder attachmentHolder) {
+		// "If the holder is of the wrong type, the constructor should throw an exception."
+		if (!(attachmentHolder instanceof ServerLevel level) || level != getPrimaryLevel(level)) {
+			throw new IllegalArgumentException("The Ring of Gathering Storage Manager may only be attached to the primary world of a server");
+		}
+		
+		return new RingOfGatheringStorageManager(level);
+	}
+	
+	/**
+	 * Gets the Storage Manager associated with this level's Minecraft server
+	 * @param level
+	 * @return
+	 * 
+	 * @requires !level.isClientSide()
+	 */
+	public static RingOfGatheringStorageManager getStorageManager(LevelAccessor level) {
+		if (level.isClientSide()) {
+			throw new IllegalArgumentException("The Ring of Gathering Storage Manager only exists on server levels");
+		}
+		
+		ServerLevel primaryLevel = getPrimaryLevel(level);
+		
+		return primaryLevel.getData(AttachmentRegistry.RING_OF_GATHERING_MANAGER);
+	}
+	
+	/**
+	 * Gets the server's primary level from a regular server level
+	 * @param level
+	 * @return
+	 * 
+	 * @requires !level.isClientSide()
+	 */
+	private static ServerLevel getPrimaryLevel(LevelAccessor level) {
+		return level.getServer().overworld();
+	}
+	// #endregion attachment creation
+	
+	private boolean isValid() {
+		assert !this.level.isClientSide();
+		assert this.level == this.server.overworld();
+		assert this.level == getPrimaryLevel(this.level);
+		
+		return (
+			!this.level.isClientSide() &&
+			this.level == this.server.overworld() &&
+			this.level == getPrimaryLevel(this.level)
+		);
+	}
+	
+	private DimensionDataStorage getDataStorage() {
+		return this.level.getDataStorage();
+	}
+	
+	/**
+	 * Gets the {@link RingOfGatheringStorage} for the player with UUID {@code uuid}
+	 * @param level
+	 * @param uuid
+	 * @return
+	 * 
+	 * @requires !level.isClientSide()
+	 */
+	public RingOfGatheringStorage getStorage(UUID uuid) {
+		assert this.isValid();
+		
+		// Get the data storage for this server
+		DimensionDataStorage dataStorage = this.getDataStorage();
+		
+		// Get the name of this player's minion storage
+		String storageName = RingOfGatheringStorage.ID_PREFIX + uuid.toString();
+		
+		// Get and return the storage data associated with this uuid
+		RingOfGatheringStorage storage = dataStorage.get(RingOfGatheringStorage.factory(uuid), storageName);
+		return storage;
+	}
+	
+	/**
+	 * Returns whether a level is the level that this data is stored on
+	 * @param level
+	 * @return
+	 */
+	public boolean isStorageLevel(LevelAccessor level) {
+		// TODO maybe check attachments?
+		return level == this.level;
+	}
+	
+	/**
+	 * Unloads {@link RingOfGatheringStorage} instances that are no longer necessary
+	 * (i.e. the owner is offline, all their minions are unloaded, and they have no dirty data to write)
+	 */
+	public void cleanupStorage() {
+		// TODO
+	}
+	
+	public RingOfGatheringData getOwnerData(UUID ownerUUID) {
+		// TODO
+		return null;
+	}
+	
+}

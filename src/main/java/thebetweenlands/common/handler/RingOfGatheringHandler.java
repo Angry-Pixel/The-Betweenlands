@@ -1,11 +1,13 @@
 package thebetweenlands.common.handler;
 
+import net.minecraft.world.level.LevelAccessor;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.level.ChunkEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
+import thebetweenlands.common.world.storage.ringofgathering.RingOfGatheringStorageManager;
 
 public class RingOfGatheringHandler {
 
@@ -20,7 +22,21 @@ public class RingOfGatheringHandler {
 	}
 	
 	public static void onWorldSave(LevelEvent.Save event) {
-		// Save all minion entity data
+		final LevelAccessor level = event.getLevel();
+		if (level.isClientSide()) {
+			// Only run on the server
+			return;
+		}
+
+		// This event is called after SavedData instances get their save() method called
+		// So, this is after our data has been written
+		// Therefore, now is the time to cleanup our storage
+
+		RingOfGatheringStorageManager storageManager = RingOfGatheringStorageManager.getStorageManager(level);
+		
+		if (storageManager.isStorageLevel(level)) {
+			storageManager.cleanupStorage();
+		}
 		
 	}
 
