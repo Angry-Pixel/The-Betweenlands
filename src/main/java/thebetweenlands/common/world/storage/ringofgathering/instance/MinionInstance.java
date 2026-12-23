@@ -12,7 +12,7 @@ import net.minecraft.world.level.Level;
 import thebetweenlands.common.world.storage.ringofgathering.MinionStatus;
 
 /**
- * Dedicated class for dealing with a <i>loaded</i> minion
+ * Dedicated class for dealing with a <i>loaded</i> minion.
  */
 public class MinionInstance {
 
@@ -61,6 +61,12 @@ public class MinionInstance {
 	 * <p>Used to make sure the owner's recruitment data is kept in memory until all changes are written to file</p>
 	 */
 	private boolean isDirty = false;
+	
+	/**
+	 * Do we need to recheck existing entities?
+	 * This is set whenever data is reloaded from file, and results in every minion with this uuid and owner getting a recheck on the next gametick.
+	 */
+	private boolean requiresRecheck = false;
 	// #endregion fields
 
 	
@@ -69,6 +75,14 @@ public class MinionInstance {
 		
 	}
 	// #endregion update from entity
+	
+	// #region update from saved data
+	public void updateFromSavedData(UnloadedMinionData entity) {
+		
+		
+		this.requiresRecheck = true;
+	}
+	// #endregion update from saved data
 	
 	
 	// #region dirtiness getters/setters
@@ -82,6 +96,14 @@ public class MinionInstance {
 
 	public void setDirty(boolean isDirty) {
 		this.isDirty = isDirty;
+	}
+
+	public boolean requiresImmediateRecheck() {
+		return this.requiresRecheck;
+	}
+
+	public void setShouldRecheck(boolean requiresRecheck) {
+		this.requiresRecheck = requiresRecheck;
 	}
 	// #endregion dirtiness getters/setters
 	

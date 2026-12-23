@@ -65,12 +65,26 @@ public class MinionHolder implements INBTSerializable<CompoundTag> {
 	
 
 	public MinionInstance getOrLoad() {
+		if (this.isLoaded()) {
+			return this.loadedInstance;
+		} else {
+			MinionInstance minionInstance = new MinionInstance();
+		}
 		// TODO
 		return this.loadedInstance;
 	}
 	
 	/**
-	 * Can this 
+	 * Does there need to be an immediate recheck at the start of the next game tick?
+	 * This recheck will do things like remove entities with outdated generations.
+	 * @return
+	 */
+	public boolean requiresImmediateRecheck() {
+		return this.isLoaded() && this.loadedInstance.requiresImmediateRecheck();
+	}
+	
+	/**
+	 * Can a loaded instance be created, or are the resource keys in the saved data invalid?
 	 * @return
 	 */
 	public boolean canLoad() {
@@ -89,6 +103,7 @@ public class MinionHolder implements INBTSerializable<CompoundTag> {
 		if (this.isLoaded()) {
 			// TODO maybe more?
 			this.loadedInstance.markDirty();
+			this.loadedInstance.setShouldRecheck(true);
 		}
 	}
 	

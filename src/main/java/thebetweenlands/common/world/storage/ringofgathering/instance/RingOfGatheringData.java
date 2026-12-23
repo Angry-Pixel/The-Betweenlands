@@ -36,6 +36,13 @@ public class RingOfGatheringData implements INBTSerializable<CompoundTag> {
 	private ServerPlayer player = null;
 
 	/**
+	 * Do any of the loaded minion instances require an immediate recheck?
+	 * If this is set, then there should be a recheck at the start of the next game tick,
+	 * doing things like removing minions with outdated generations.
+	 */
+	private boolean requiresRecheck = false;
+	
+	/**
 	 * Does the owner have the ring equipped (as of the last time we checked)?
 	 * Used when the owner is not logged in, or the owner's player is dead.
 	 */
@@ -96,16 +103,22 @@ public class RingOfGatheringData implements INBTSerializable<CompoundTag> {
 		final Object2ObjectLinkedOpenHashMap<UUID, MinionHolder> newMinionData = new Object2ObjectLinkedOpenHashMap<UUID, MinionHolder>(minionCount);
 		final Object2ObjectLinkedOpenHashMap<UUID, MinionHolder> oldMinionData = this.minionData;
 		
+		boolean requiresRecheck = this.requiresRecheck;
+		
 		for (int i = 0; i < minionCount; ++i) {
 			CompoundTag minionNbt = minionDataList.getCompound(i);
 			
 			final MinionHolder minionHolder = deserializeOrUpdateMinionHolder(provider, minionNbt, oldMinionData);
 			
 			newMinionData.putAndMoveToLast(minionHolder.getUUID(), minionHolder);
+			
+			requiresRecheck = requiresRecheck || minionHolder.requiresImmediateRecheck();
 		}
 		
 		this.minionData = newMinionData;
 		// #endregion read minion info
+		
+		this.requiresRecheck = requiresRecheck;
 	}
 	
 	private static MinionHolder deserializeOrUpdateMinionHolder(Provider provider, CompoundTag nbt, Object2ObjectLinkedOpenHashMap<UUID, MinionHolder> oldMinionData) {
