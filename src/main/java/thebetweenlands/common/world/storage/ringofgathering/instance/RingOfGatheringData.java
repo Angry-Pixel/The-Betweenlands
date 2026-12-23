@@ -1,31 +1,130 @@
 package thebetweenlands.common.world.storage.ringofgathering.instance;
 
+import java.util.Objects;
 import java.util.UUID;
 
-import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
-import it.unimi.dsi.fastutil.objects.ObjectList;
+import javax.annotation.Nonnull;
+
+import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Object2ObjectSortedMap;
+import net.minecraft.core.HolderLookup.Provider;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtException;
+import net.minecraft.nbt.Tag;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.common.util.INBTSerializable;
+import thebetweenlands.common.TheBetweenlands;
 
 /**
  * Loaded ring of gathering data
  */
-public class RingOfGatheringData {
+public class RingOfGatheringData implements INBTSerializable<CompoundTag> {
 
 	/**
 	 * The player's UUID
 	 */
 	public final UUID playerUUID;
 	
-	private boolean playerIsLoaded = false;
-	
+	/**
+	 * Is the owner currently logged in?
+	 */
+	private boolean ownerIsLoggedIn = false;
+	/**
+	 * The owner's player entity, if the owner is logged in
+	 */
+	private ServerPlayer player = null;
+
+	/**
+	 * Does the owner have the ring equipped (as of the last time we checked)?
+	 * Used when the owner is not logged in, or the owner's player is dead.
+	 */
 	private boolean hasRingEquipped = false;
 	
-	private ObjectList<UUID> minionUuids;
-	private Object2ObjectMap<UUID, MinionHolder> minionData;
+	private Object2ObjectLinkedOpenHashMap<UUID, MinionHolder> minionData;
 	
 	public RingOfGatheringData(UUID playerUUID) {
-		this.playerUUID = playerUUID;
+		this.playerUUID = Objects.requireNonNull(playerUUID);
 	}
 	
+	@Override
+	@Nonnull
+	public CompoundTag serializeNBT(Provider provider) {
+		CompoundTag tag = new CompoundTag(3);
+		
+		// Save player info
+		tag.putUUID("player_uuid", this.playerUUID);
+		tag.putBoolean("has_ring_equipped", this.hasRingEquipped);
+
+		// Save minion info
+		ListTag listTag;
+		if (this.minionData == null) {
+			listTag = new ListTag(0);
+		} else {
+			final int size = this.minionData.size();
+			
+			listTag = new ListTag(size);
+			
+			// Minion holders are ordered correctly because MinionData is an ordered map
+			for (MinionHolder minionHolder : this.minionData.values()) {
+				listTag.add(minionHolder.serializeNBT(provider));
+			}
+		}
+		
+		tag.put("minions", listTag);
+		
+		return tag;
+	}
 	
+	@Override
+	public void deserializeNBT(Provider provider, CompoundTag nbt) {
+		// #region read player info
+		UUID storedUUID = nbt.getUUID("player_uuid");
+		if (!Objects.equals(storedUUID, this.playerUUID)) {
+			TheBetweenlands.LOGGER.warn("Attempt to deserialize minion data for player {}, but nbt contains player uuid {}", this.playerUUID, storedUUID);
+			throw new NbtException("Expected UUID " + this.playerUUID + ", got UUID " + storedUUID);
+		}
+		
+		this.hasRingEquipped = nbt.getBoolean("has_ring_equipped");
+		// #endregion read player info
+
+		// #region read minion info
+		ListTag minionDataList = nbt.getList("minions", Tag.TAG_COMPOUND);
+		final int minionCount = minionDataList.size();
+		
+		// New minion data to replace the old minion data
+		final Object2ObjectLinkedOpenHashMap<UUID, MinionHolder> newMinionData = new Object2ObjectLinkedOpenHashMap<UUID, MinionHolder>(minionCount);
+		final Object2ObjectLinkedOpenHashMap<UUID, MinionHolder> oldMinionData = this.minionData;
+		
+		for (int i = 0; i < minionCount; ++i) {
+			CompoundTag minionNbt = minionDataList.getCompound(i);
+			
+			final MinionHolder minionHolder = deserializeOrUpdateMinionHolder(provider, minionNbt, oldMinionData);
+			
+			newMinionData.putAndMoveToLast(minionHolder.getUUID(), minionHolder);
+		}
+		
+		this.minionData = newMinionData;
+		// #endregion read minion info
+	}
+	
+	private static MinionHolder deserializeOrUpdateMinionHolder(Provider provider, CompoundTag nbt, Object2ObjectLinkedOpenHashMap<UUID, MinionHolder> oldMinionData) {
+		final UUID uuid = nbt.getUUID(UnloadedMinionData.MINION_UUID_KEY);
+		
+		if (oldMinionData != null) {
+			MinionHolder oldMinionHolder = oldMinionData.get(uuid);
+			
+			if (oldMinionHolder != null) {
+				oldMinionHolder.deserializeNBT(provider, nbt);
+
+				assert Objects.equals(oldMinionHolder.getUUID(), uuid);
+				
+				
+				return oldMinionHolder;
+			}
+		}
+		
+		return MinionHolder.deserializeFromData(provider, nbt);
+	}
 	
 }

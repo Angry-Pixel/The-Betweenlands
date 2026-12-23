@@ -2,11 +2,14 @@ package thebetweenlands.common.world.storage.ringofgathering.instance;
 
 import java.util.UUID;
 
+import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
-import thebetweenlands.common.world.storage.ringofgathering.MinionData;
+import net.minecraft.core.HolderLookup.Provider;
+import net.minecraft.nbt.CompoundTag;
+import net.neoforged.neoforge.common.util.INBTSerializable;
 
-public class MinionHolder {
+public class MinionHolder implements INBTSerializable<CompoundTag> {
 
 	/**
 	 * Minion UUID (which is not necessarily the same as the minion's entity UUID)
@@ -43,6 +46,24 @@ public class MinionHolder {
 	}
 	// #endregion getters
 
+	/**
+	 * Attempts to update the data in {@link #getSavedData()} to match the data in {@link #getLoadedData()}, if {@link #isLoaded()}
+	 */
+	public void updateSavedData() {
+		if (!this.isLoaded()) {
+			return;
+		}
+		
+		final UnloadedMinionData unloadedInstance = this.unloadedInstance;
+		final MinionInstance loadedInstance = this.loadedInstance;
+		
+		if (loadedInstance.isDirty()) {
+			unloadedInstance.updateData(loadedInstance);
+			loadedInstance.setDirty(false);
+		}
+	}
+	
+
 	public MinionInstance getOrLoad() {
 		// TODO
 		return this.loadedInstance;
@@ -59,4 +80,32 @@ public class MinionHolder {
 	public boolean isLoaded() {
 		return this.loadedInstance != null;
 	}
+	
+	// #region nbt handling
+	@Override
+	public void deserializeNBT(Provider provider, CompoundTag tag) {
+		this.unloadedInstance.deserializeNBT(provider, tag);
+		
+		if (this.isLoaded()) {
+			// TODO maybe more?
+			this.loadedInstance.markDirty();
+		}
+	}
+	
+	@Override
+	@Nonnull
+	public CompoundTag serializeNBT(Provider provider) {
+		this.updateSavedData();
+		
+		return this.unloadedInstance.serializeNBT(provider);
+	}
+	
+	public static MinionHolder deserializeFromData(Provider provider, CompoundTag nbt) {
+		UnloadedMinionData minionData = new UnloadedMinionData();
+		
+		minionData.deserializeNBT(provider, nbt);
+		
+		return new MinionHolder(minionData);
+	}
+	// #endregion nbt handling
 }

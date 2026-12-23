@@ -28,6 +28,8 @@ import thebetweenlands.common.world.storage.ringofgathering.MinionStatus;
  */
 public class UnloadedMinionData implements INBTSerializable<CompoundTag> {
 
+	public static final String MINION_UUID_KEY = "uuid";
+	
 	// #region fields
 	/**
 	 * The minion's current status.<br>
@@ -125,7 +127,7 @@ public class UnloadedMinionData implements INBTSerializable<CompoundTag> {
 		CompoundTag tag = new CompoundTag(6);
 		
 		tag.putString("status", this.status.name());
-		tag.putUUID("uuid", this.uuid);
+		tag.putUUID(MINION_UUID_KEY, this.uuid);
 		tag.putLong("generation", this.minionGeneration);
 		
 		tag.putString("entity_id", this.entityTypeId);
@@ -140,7 +142,7 @@ public class UnloadedMinionData implements INBTSerializable<CompoundTag> {
 	@Override
 	public void deserializeNBT(Provider provider, CompoundTag tag) {
 		this.status = MinionStatus.byNameOrElse(tag.getString("status"), MinionStatus.MISSING);
-		this.uuid = tag.getUUID("uuid");
+		this.uuid = tag.getUUID(MINION_UUID_KEY);
 		this.minionGeneration = tag.getLong("generation");
 		
 		this.entityTypeId = tag.getString("entity_id");
