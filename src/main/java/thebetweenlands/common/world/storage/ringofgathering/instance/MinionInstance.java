@@ -1,7 +1,12 @@
 package thebetweenlands.common.world.storage.ringofgathering.instance;
 
+import javax.annotation.Nonnull;
+
+import net.minecraft.core.Holder;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import thebetweenlands.common.world.storage.ringofgathering.MinionStatus;
@@ -11,6 +16,7 @@ import thebetweenlands.common.world.storage.ringofgathering.MinionStatus;
  */
 public class MinionInstance {
 
+	// #region fields
 	/**
 	 * The minion's current status.<br>
 	 * {@link MinionStatus#ALIVE} is serialized as {@link MinionStatus#UNLOADED}.
@@ -19,6 +25,11 @@ public class MinionInstance {
 	 */
 	private MinionStatus status;
 
+	/**
+	 * The minion's entity type.
+	 */
+	private Holder<EntityType<?>> entityType;
+	
 	/**
 	 * The minion's "generation".<br>
 	 * The generation is incremented every time the minion is recreated from NBT,
@@ -50,5 +61,58 @@ public class MinionInstance {
 	 * <p>Used to make sure the owner's recruitment data is kept in memory until all changes are written to file</p>
 	 */
 	private boolean isDirty = false;
+	// #endregion fields
+
 	
+	// #region update from entity
+	public void updateFrom(Entity entity) {
+		
+	}
+	// #endregion update from entity
+	
+	
+	// #region dirtiness getters/setters
+	public boolean isDirty() {
+		return this.isDirty;
+	}
+
+	public void markDirty() {
+		this.setDirty(true);
+	}
+
+	public void setDirty(boolean isDirty) {
+		this.isDirty = isDirty;
+	}
+	// #endregion dirtiness getters/setters
+	
+	// #region generic getters
+	@Nonnull
+	public MinionStatus getStatus() {
+		return this.status;
+	}
+	
+	@Nonnull
+	public Holder<EntityType<?>> getEntityType() {
+		return this.entityType;
+	}
+
+	public long getMinionGeneration() {
+		return this.minionGeneration;
+	}
+
+	@Nonnull
+	public ResourceKey<Level> getDimension() {
+		return this.dimension;
+	}
+
+	@Nonnull
+	public ChunkPos getChunkPos() {
+		return this.chunkPos;
+	}
+
+	@Nonnull
+	public CompoundTag getEntityNBT() {
+		return this.entityNBT;
+	}
+	// #endregion generic getters
 }

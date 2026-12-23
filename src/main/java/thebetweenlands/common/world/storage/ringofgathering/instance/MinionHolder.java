@@ -14,25 +14,26 @@ public class MinionHolder {
 	private final UUID minionUuid;
 	
 	/**
-	 * Mutable unloaded instance
+	 * Mutable unloaded instance data.
 	 */
-	private final MinionData unloadedInstance;
+	private final UnloadedMinionData unloadedInstance;
 
 	/**
 	 * Loaded instance when the entity is loaded
 	 */
 	private MinionInstance loadedInstance = null;
 	
-	public MinionHolder(UUID uuid, MinionData minionData) {
-		this.minionUuid       = uuid;
-		this.unloadedInstance = minionData;
+	public MinionHolder(UnloadedMinionData unloadedMinion) {
+		this.minionUuid       = unloadedMinion.getMinionUUID();
+		this.unloadedInstance = unloadedMinion;
 	}
 	
+	// #region getters
 	public UUID getUUID() {
 		return this.minionUuid;
 	}
 	
-	public MinionData getSavedData() {
+	public UnloadedMinionData getSavedData() {
 		return this.unloadedInstance;
 	}
 	
@@ -40,14 +41,19 @@ public class MinionHolder {
 	public MinionInstance getLoadedData() {
 		return this.loadedInstance;
 	}
+	// #endregion getters
 
 	public MinionInstance getOrLoad() {
 		// TODO
 		return this.loadedInstance;
 	}
 	
-	public boolean isValid() {
-		return this.unloadedInstance.entityType().left().isPresent() && this.unloadedInstance.getLastSeenDimension().left().isPresent();
+	/**
+	 * Can this 
+	 * @return
+	 */
+	public boolean canLoad() {
+		return this.unloadedInstance.getEntityTypeKey() != null && this.unloadedInstance.getDimensionKey() != null;
 	}
 	
 	public boolean isLoaded() {
