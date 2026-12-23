@@ -1,5 +1,7 @@
 package thebetweenlands.common.handler;
 
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.LevelAccessor;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
@@ -7,6 +9,8 @@ import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.level.ChunkEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
+import thebetweenlands.common.component.entity.RingOfGatheringMinionData;
+import thebetweenlands.common.registries.AttachmentRegistry;
 import thebetweenlands.common.world.storage.ringofgathering.RingOfGatheringStorageManager;
 
 public class RingOfGatheringHandler {
@@ -20,6 +24,28 @@ public class RingOfGatheringHandler {
 		
 		// Note: ChunkEvent.Load is called after that chunk's entities have been added to the world, so it's not super useful
 	}
+	
+	/**
+	 * Is the entity valid as a minion?
+	 * @param entity
+	 * @return
+	 */
+	public static boolean isValidMinion(Entity entity) {
+		return entity != null && !(entity instanceof Player);
+	}
+
+	/**
+	 * Is the entity a minion?
+	 * @param entity
+	 * @return
+	 * 
+	 * @ensures \result ==> isValidMinion(entity)
+	 * @ensures \result ==> entity.hasData(AttachmentRegistry.RING_OF_GATHERING_MINION_DATA)
+	 */
+	public static boolean isMinion(Entity entity) {
+		return isValidMinion(entity) && entity.hasData(AttachmentRegistry.RING_OF_GATHERING_MINION_DATA);
+	}
+	
 	
 	public static void onWorldSave(LevelEvent.Save event) {
 		final LevelAccessor level = event.getLevel();
@@ -46,6 +72,14 @@ public class RingOfGatheringHandler {
 			return;
 		}
 
+		Entity entity = event.getEntity();
+		
+		if (!isMinion(entity)) {
+			return;
+		}
+		
+		RingOfGatheringMinionData minionData = entity.getData(AttachmentRegistry.RING_OF_GATHERING_MINION_DATA);
+		
 		if (event.loadedFromDisk()) {
 			// Only run when an entity is set to be loaded from file
 			// We need to:
