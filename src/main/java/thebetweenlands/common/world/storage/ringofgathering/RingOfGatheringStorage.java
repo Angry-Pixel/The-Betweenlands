@@ -2,11 +2,10 @@ package thebetweenlands.common.world.storage.ringofgathering;
 
 import java.util.UUID;
 
-import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
-import it.unimi.dsi.fastutil.objects.ObjectList;
 import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.saveddata.SavedData;
+import thebetweenlands.common.world.storage.ringofgathering.instance.RingOfGatheringData;
 
 public class RingOfGatheringStorage extends SavedData {
 
@@ -14,6 +13,10 @@ public class RingOfGatheringStorage extends SavedData {
 	// However, now everything is all stored in the same directory (in the hope there won't be any collisions)
 	// As such, we will also store this data in a single directory
 	public static final String ID_PREFIX = "thebetweenlands/ringofgathering/";
+	
+	// Currently this is mostly just a wrapper around a RingOfGatheringData
+	// but these are player pets we're dealing with, so it doesn't hurt to futureproof a little
+	public static final int RING_OF_GATHERING_DATA_VERSION = 0;
 	
 	/**
 	 * Creates a factory for {@link RingOfGatheringStorage} with a specific {@link UUID}
@@ -27,26 +30,37 @@ public class RingOfGatheringStorage extends SavedData {
 			);
 	}
 
-	/**
-	 * Does the player have a Ring of Gathering currently equipped?
-	 */
-	private boolean hasRingEquipped = false;
-	private ObjectList<UUID> minionUuids;
-	private Object2ObjectMap<UUID, MinionData> minionData;
+	private final RingOfGatheringData userData;
 	
 	public RingOfGatheringStorage(UUID uuid) {
-		
+		this.userData = new RingOfGatheringData(uuid);
+	}
+	
+	public RingOfGatheringData getUserData() {
+		return this.userData;
 	}
 	
 	public static RingOfGatheringStorage load(UUID uuid, CompoundTag tag, Provider registries) {
+		RingOfGatheringStorage storage = new RingOfGatheringStorage(uuid);
 		
-		return new RingOfGatheringStorage(uuid);
+		storage.load(tag, registries);
+		
+		return storage;
+	}
+	
+	public void load(CompoundTag tag, Provider registries) {
+		// No older data versions just yet
+		
+		this.userData.deserializeNBT(registries, tag.getCompound("data"));
 	}
 	
 	@Override
 	public CompoundTag save(CompoundTag tag, Provider registries) {
-		// TODO Auto-generated method stub
-		return null;
+		tag.putInt("DataVersion", RING_OF_GATHERING_DATA_VERSION);
+		
+		tag.put("data", this.userData.serializeNBT(registries));
+		
+		return tag;
 	}
 	
 }

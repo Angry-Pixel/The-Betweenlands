@@ -3,6 +3,8 @@ package thebetweenlands.common.world.storage.ringofgathering;
 import java.util.Objects;
 import java.util.UUID;
 
+import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.LevelAccessor;
@@ -19,10 +21,13 @@ import thebetweenlands.common.world.storage.ringofgathering.instance.RingOfGathe
 public class RingOfGatheringStorageManager {
 	private final ServerLevel level;
 	private final MinecraftServer server;
+	private final Object2ObjectMap<UUID, RingOfGatheringStorage> loadedStorage;
 	
 	private RingOfGatheringStorageManager(ServerLevel level) {
 		this.level  = Objects.requireNonNull(level);
 		this.server = Objects.requireNonNull(level.getServer());
+		
+		this.loadedStorage = new Object2ObjectOpenHashMap<UUID, RingOfGatheringStorage>();
 		
 		assert this.isValid();
 	}
@@ -106,6 +111,7 @@ public class RingOfGatheringStorageManager {
 		
 		// Get and return the storage data associated with this uuid
 		RingOfGatheringStorage storage = dataStorage.get(RingOfGatheringStorage.factory(uuid), storageName);
+		this.loadedStorage.put(uuid, storage);
 		return storage;
 	}
 	
@@ -115,7 +121,6 @@ public class RingOfGatheringStorageManager {
 	 * @return
 	 */
 	public boolean isStorageLevel(LevelAccessor level) {
-		// TODO maybe check attachments?
 		return level == this.level;
 	}
 	
@@ -127,9 +132,19 @@ public class RingOfGatheringStorageManager {
 		// TODO
 	}
 	
+	/**
+	 * Gets the loaded ring of gathering data associated with an owner UUID, or creates/loads the storage for it otherwise
+	 * @param ownerUUID
+	 * @return
+	 */
 	public RingOfGatheringData getOwnerData(UUID ownerUUID) {
-		// TODO
-		return null;
+		RingOfGatheringStorage storage = this.loadedStorage.get(ownerUUID);
+		
+		if (storage == null) {
+			storage = this.getStorage(ownerUUID);
+		}
+		
+		return storage.getUserData();
 	}
 	
 }
