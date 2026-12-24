@@ -49,11 +49,12 @@ public class RingOfGatheringStorageManager {
 		
 		return new RingOfGatheringStorageManager(level);
 	}
-	
+
 	/**
-	 * Gets the Storage Manager associated with this level's Minecraft server
+	 * Gets the Storage Manager associated with this level's MinecraftServer
 	 * @param level
 	 * @return
+	 * @throws IllegalArgumentException if the level is a client-side level
 	 * 
 	 * @requires !level.isClientSide()
 	 */
@@ -65,6 +66,34 @@ public class RingOfGatheringStorageManager {
 		ServerLevel primaryLevel = getPrimaryLevel(level);
 		
 		return primaryLevel.getData(AttachmentRegistry.RING_OF_GATHERING_MANAGER);
+	}
+
+	/**
+	 * Gets the Storage Manager associated with this level's MinecraftServer,
+	 * and then the owner data for the minion identified by {@code minionData}
+	 * @param level
+	 * @param minionData the minion data to get the owner for
+	 * @return
+	 * @throws IllegalArgumentException if the level is a client-side level
+	 * 
+	 * @requires !level.isClientSide()
+	 */
+	public static RingOfGatheringData getOwnerData(LevelAccessor level, RingOfGatheringMinionData minionData) {
+		return getPlayerData(level, minionData.ownerUuid());
+	}
+
+	/**
+	 * Gets the Storage Manager associated with this level's MinecraftServer,
+	 * and then the data for the player with uuid {@code uuid}
+	 * @param level
+	 * @param uuid the player uuid to get the data for
+	 * @return
+	 * @throws IllegalArgumentException if the level is a client-side level
+	 * 
+	 * @requires !level.isClientSide()
+	 */
+	public static RingOfGatheringData getPlayerData(LevelAccessor level, UUID uuid) {
+		return getStorageManager(level).getOwnerData(uuid);
 	}
 	
 	/**

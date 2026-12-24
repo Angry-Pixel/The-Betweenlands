@@ -15,6 +15,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.common.util.INBTSerializable;
 import thebetweenlands.common.TheBetweenlands;
+import thebetweenlands.common.component.entity.RingOfGatheringMinionData;
 
 /**
  * Loaded ring of gathering data
@@ -44,12 +45,28 @@ public class RingOfGatheringData implements INBTSerializable<CompoundTag> {
 	 */
 	private boolean hasRingEquipped = false;
 	
+	private boolean dirty = false;
+	
 	private Object2ObjectLinkedOpenHashMap<UUID, MinionHolder> minionData;
 	
 	public RingOfGatheringData(UUID playerUUID) {
 		this.playerUUID = Objects.requireNonNull(playerUUID);
 	}
 
+	// #region dirtiness
+	public boolean isDirty() {
+		return this.dirty;
+	}
+
+	public void markDirty() {
+		this.setDirty(true);
+	}
+	
+	public void setDirty(boolean dirty) {
+		this.dirty = dirty;
+	}
+	// #endregion
+	
 	// #region server player
 	/**
 	 * {@return whether the owner is logged in}
@@ -102,6 +119,27 @@ public class RingOfGatheringData implements INBTSerializable<CompoundTag> {
 	public void setMinionHolder(UUID minionUUID, MinionHolder minionHolder) {
 		this.minionData.put(minionUUID, minionHolder);
 	}
+
+	public MinionHolder getOrCreateMinionHolder(RingOfGatheringMinionData minion) {
+		if (!minion.isValid() || !Objects.equals(minion.ownerUuid(), this.playerUUID)) {
+			throw new IllegalArgumentException("Attempt to access minion of player " + minion.ownerUuid() + " from the minion list of player " + this.playerUUID);
+		}
+
+		return this.getOrCreateMinionHolder(minion.minionUuid());
+	}
+
+	public MinionHolder getOrCreateMinionHolder(UUID minionUUID) {
+		MinionHolder minionHolder = this.getMinionHolderOrNull(minionUUID);
+
+		if (minionHolder == null) {
+			// Create a new uninitialized minion holder
+			minionHolder = MinionHolder.createUninitialized(minionUUID);
+			this.minionData.put(minionUUID, minionHolder);
+		}
+		
+		return minionHolder;
+	}
+	
 	// #endregion adding new minions
 	
 	
@@ -194,5 +232,4 @@ public class RingOfGatheringData implements INBTSerializable<CompoundTag> {
 		return MinionHolder.deserializeFromData(provider, nbt);
 	}
 	// #endregion serialization
-	
 }

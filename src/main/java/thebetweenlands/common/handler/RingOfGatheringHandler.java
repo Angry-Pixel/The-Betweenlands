@@ -197,12 +197,13 @@ public class RingOfGatheringHandler {
 		
 		assert minionData.isValid() : "isMinion postcondition";
 		
-		RingOfGatheringStorageManager storageManager = RingOfGatheringStorageManager.getStorageManager(level);
-		MinionHolder minionHolder = storageManager.getOrCreateMinionHolder(minionData);
+		RingOfGatheringData ownerData = RingOfGatheringStorageManager.getOwnerData(level, minionData);
+		MinionHolder minionHolder = ownerData.getOrCreateMinionHolder(minionData);
 		
 		if (!minionHolder.isInitialized()) {
 			// We are adding the minion to the owner's minion list for the first time
 			initializeMinionData(level, entity, minionData, minionHolder);
+			ownerData.markDirty();
 			return;
 		}
 
@@ -219,8 +220,8 @@ public class RingOfGatheringHandler {
 				// Update minion data
 				MinionInstance instance = minionHolder.getOrLoad(level.registryAccess());
 				updateMinionData(level, entity, minionData, instance);
+				ownerData.markDirty();
 			}
-			
 		} else {
 			// The entity is probably changing dimensions
 			
@@ -248,8 +249,7 @@ public class RingOfGatheringHandler {
 		
 		assert minionData.isValid() : "isMinion postcondition";
 		
-		RingOfGatheringStorageManager storageManager = RingOfGatheringStorageManager.getStorageManager(level);
-		RingOfGatheringData ownerData = storageManager.getOwnerData(minionData.ownerUuid());
+		RingOfGatheringData ownerData = RingOfGatheringStorageManager.getOwnerData(level, minionData);
 		MinionHolder minionHolder = ownerData.getMinionHolderOrNull(minionData.minionUuid());
 
 		if (minionHolder == null ) {
@@ -288,6 +288,7 @@ public class RingOfGatheringHandler {
 						// Non-living entities wouldn't trigger LivingDeathEvent
 						minionInstance.updateFrom(level, entity);
 						minionInstance.setStatus(MinionStatus.DEAD);
+						ownerData.markDirty();
 					}
 				}
 			}
@@ -297,18 +298,22 @@ public class RingOfGatheringHandler {
 			case UNLOADED_TO_CHUNK, UNLOADED_WITH_PLAYER -> {
 				if (currentMinionStatus == MinionStatus.ALIVE) {
 					minionInstance.updateFrom(level, entity);
-					
 					minionInstance.setStatus(MinionStatus.UNLOADED);
+					ownerData.markDirty();
 				}
 			}
 			case DISCARDED -> {
 				// Should probably assume it was discarded for a good reason
 			}
 		}
-		
+
 		assert minionData.minionGeneration() >= minionInstance.getMinionGeneration() : "isOutdatedMinion postcondition";
+
 		// Ensure minion generation is up-to-date
-		minionInstance.setMinionGeneration(minionData.minionGeneration());
+		if (minionData.minionGeneration() > minionInstance.getMinionGeneration()) {
+			minionInstance.setMinionGeneration(minionData.minionGeneration());
+			ownerData.markDirty();
+		}
 	}
 	
 	/**
@@ -361,6 +366,7 @@ public class RingOfGatheringHandler {
 			
 			// Set the owner player to the newly added player entity
 			ownerData.setOwnerPlayer((ServerPlayer) player);
+			// No markDirty because this isn't serialized
 		}
 	}
 	
@@ -378,6 +384,7 @@ public class RingOfGatheringHandler {
 		if (ownerData != null) {
 			// Remove owner player
 			ownerData.removeOwnerPlayer();
+			// No markDirty because this isn't serialized
 		}
 	}
 }
