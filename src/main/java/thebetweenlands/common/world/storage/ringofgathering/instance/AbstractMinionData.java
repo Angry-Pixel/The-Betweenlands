@@ -27,7 +27,7 @@ public abstract class AbstractMinionData {
 	 * <p>Additionally: If any minion is alive, then the owner's recruitment data is kept in memory even if they aren't online</p>
 	 */
 	@Nonnull
-	protected MinionStatus status = MinionStatus.UNINITALIZED;
+	protected MinionStatus status = MinionStatus.UNINITIALIZED;
 
 	/**
 	 * The minion's UUID. This is different to an entity's UUID.
@@ -115,7 +115,7 @@ public abstract class AbstractMinionData {
 	 * @ensures !\result ==> (this.getStatus() == MinionStatus.UNINITALIZED)
 	 */
 	public boolean isInitialized() {
-		return Objects.requireNonNull(this.status) != MinionStatus.UNINITALIZED;
+		return Objects.requireNonNull(this.status) != MinionStatus.UNINITIALIZED;
 	}
 
 	// #region getters

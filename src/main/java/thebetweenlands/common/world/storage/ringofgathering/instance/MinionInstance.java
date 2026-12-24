@@ -1,14 +1,23 @@
 package thebetweenlands.common.world.storage.ringofgathering.instance;
 
+import java.util.Objects;
 import java.util.UUID;
 
 import javax.annotation.Nonnull;
 
+import org.jetbrains.annotations.VisibleForTesting;
+
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.HolderLookup.Provider;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import thebetweenlands.common.world.storage.ringofgathering.MinionStatus;
 
@@ -23,7 +32,14 @@ public class MinionInstance extends AbstractMinionData {
 	 * 
 	 * @invariant this.isInitialized() ==> this.entityType != null
 	 */
-	private Holder<EntityType<?>> entityType;
+	private EntityType<?> entityType;
+
+	/**
+	 * Parsed key for the minion's entity type.
+	 * 
+	 * @invariant this.isInitialized() ==> this.entityTypeKey != null
+	 */
+	private ResourceKey<EntityType<?>> entityTypeKey;
 
 	/**
 	 * Parsed dimension key for the minion.
@@ -55,11 +71,11 @@ public class MinionInstance extends AbstractMinionData {
 
 	// #region constructors
 	/**
-	 * Creates a new {@link MinionStatus#UNINITALIZED uninitialized} minion instance.
+	 * Creates a new {@link MinionStatus#UNINITIALIZED uninitialized} minion instance.
 	 * @param uuid
 	 */
 	private MinionInstance(UUID uuid) {
-		this.status     = MinionStatus.UNINITALIZED;
+		this.status     = MinionStatus.UNINITIALIZED;
 		this.uuid       = uuid;
 		this.generation = 0;
 		
@@ -68,6 +84,8 @@ public class MinionInstance extends AbstractMinionData {
 		
 		this.dimensionKey = null;
 		this.chunkPos     = null;
+
+		assert this.isValid();
 	}
 	
 	/**
@@ -88,16 +106,19 @@ public class MinionInstance extends AbstractMinionData {
 		this.generation = unloadedData.getMinionGeneration();
 
 		// Load entity fields
-		this.entityType = registries.holderOrThrow(unloadedData.getEntityTypeKey());
-		this.entityNBT  = unloadedData.getEntityNBT().copy();
+		this.entityType    = registries.holderOrThrow(unloadedData.getEntityTypeKey()).value();
+		this.entityTypeKey = unloadedData.getEntityTypeKey();
+		this.entityNBT     = unloadedData.getEntityNBT().copy();
 
 		// Load position fields
 		this.dimensionKey = unloadedData.getDimensionKey();
 		this.chunkPos     = unloadedData.getChunkPos();
+		
+		assert this.isValid();
 	}
 
 	/**
-	 * Creates a new {@link MinionStatus#UNINITALIZED uninitialized} minion instance.
+	 * Creates a new {@link MinionStatus#UNINITIALIZED uninitialized} minion instance.
 	 * @param uuid
 	 * @return
 	 * @ensures \result != null
@@ -108,9 +129,118 @@ public class MinionInstance extends AbstractMinionData {
 		return new MinionInstance(uuid);
 	}
 	// #endregion constructors
+
+	// #region class invariant (so I don't go insane)
+	@VisibleForTesting
+	boolean isValid() {
+		// UUID is always nonnull for us
+		Objects.requireNonNull(this.uuid);
+		
+		if (!this.isInitialized()) {
+			// Uninitialized
+			
+			assert this.entityType == null;
+			assert this.entityNBT  == null;
+			
+			assert this.dimensionKey == null;
+			assert this.chunkPos     == null;
+		} else {
+			// We've got initialized data
+
+			Objects.requireNonNull(this.entityType);
+			Objects.requireNonNull(this.entityNBT);
+			Objects.requireNonNull(this.dimensionKey);
+			Objects.requireNonNull(this.chunkPos);
+		}
+		
+		return true;
+	}
+	// #endregion
 	
+	// #region initialization
+	// TODO maybe sometime in the future this will be moved to a proper builder
+	/**
+	 * Initializes the entity type and nbt from 
+	 * @param registries
+	 * @param entity
+	 * 
+	 * @requires !this.isInitialized()
+	 * @ensures this.getEntityTypeKey() != null
+	 * @ensures this.getEntityType() != null
+	 * @ensures this.getEntityNBT() != null
+	 */
+	public void initializeEntityData(HolderLookup.Provider registries, Entity entity) {
+		assert !this.isInitialized() : "precondition";
+		
+		// Get entity type and entity type key
+		final EntityType<?> entityType = entity.getType();
+		ResourceLocation entityTypeId = EntityType.getKey(entityType);
+		ResourceKey<EntityType<?>> entityTypeKey = ResourceKey.create(Registries.ENTITY_TYPE, entityTypeId);
+
+		this.entityType    = entityType;
+		this.entityTypeKey = entityTypeKey;
+		this.entityNBT     = entity.saveWithoutId(new CompoundTag());
+	}
+	
+	/**
+	 * Initializes the entity's position
+	 * @param dimension
+	 * @param entityPos
+	 * 
+	 * @requires !this.isInitialized()
+	 */
+	public void initializePosition(ResourceKey<Level> dimension, BlockPos entityPos) {
+		assert !this.isInitialized() : "precondition";
+		
+		this.dimensionKey = dimension;
+		this.chunkPos = new ChunkPos(entityPos);
+	}
+	
+	/**
+	 * Sets the value of {@link #getMinionGeneration()}
+	 * @param generation
+	 * @ensures this.getMinionGeneration() == generation
+	 */
+	public void setMinionGeneration(long generation) {
+		this.generation = generation;
+	}
+	
+	/**
+	 * Finishes the initialization process.
+	 * 
+	 * <p>
+	 * Before initialization is finalized, the methods
+	 * {@link #initializeEntityData(Provider, Entity)}, {@link #initializePosition(ResourceKey, BlockPos)},
+	 * and {@link #setGeneration(long)} should be called.
+	 * </p>
+	 * 
+	 * @param status
+	 * 
+	 * @requires status != null && status != MinionStatus.UNINITALIZED
+	 * @requires !this.isInitialized()
+	 * @requires this.getEntityTypeKey() != null && this.getEntityType() != null && this.getEntityNBT() != null
+	 * 
+	 * @ensures  this.getStatus() == status
+	 * @ensures  this.isDirty()
+	 * @ensures  this.isValid()
+	 */
+	public void finalizeInitialization(MinionStatus status) {
+		assert status != null && status != MinionStatus.UNINITIALIZED : "precondition";
+		assert !this.isInitialized() : "precondition";
+		
+		this.status = status;
+		
+		this.markDirty();
+		assert this.isValid() : "postcondition";
+	}
+	
+	// #endregion
 	
 	// #region update from entity
+	public void setStatus(MinionStatus status) {
+		this.status = Objects.requireNonNull(status);
+	}
+	
 	public void updateFrom(Entity entity) {
 		
 	}
@@ -158,7 +288,7 @@ public class MinionInstance extends AbstractMinionData {
 	 */
 	@Override
 	public ResourceKey<EntityType<?>> getEntityTypeKey() {
-		return this.entityType.getKey();
+		return this.entityTypeKey;
 	}
 
 	/**
@@ -168,7 +298,7 @@ public class MinionInstance extends AbstractMinionData {
 	 * 
 	 * @ensures this.isInitialized() ==> \result != null
 	 */
-	public Holder<EntityType<?>> getEntityType() {
+	public EntityType<?> getEntityType() {
 		return this.entityType;
 	}
 

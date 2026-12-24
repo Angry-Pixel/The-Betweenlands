@@ -26,8 +26,10 @@ public enum MinionStatus implements StringRepresentable {
 	/**
 	 * A minion entry has been created (i.e. a new minion), but it hasn't finished being set up.
 	 * UNINITIALIZED entries are not saved to file.
+	 * 
+	 * <p>Note: could've maybe gone with a builder instead, maybe look into that for any future reworks</p>
 	 */
-	UNINITALIZED("uninitialized", false);
+	UNINITIALIZED("uninitialized", false);
 	
 	public static final Codec<MinionStatus> CODEC = StringRepresentable.fromEnum(MinionStatus::values).orElse(MISSING);
 	
@@ -64,7 +66,7 @@ public enum MinionStatus implements StringRepresentable {
 				switch (minionStatus) {
 					case ALIVE:
 						return UNLOADED;
-					case UNINITALIZED:
+					case UNINITIALIZED:
 						return fallback;
 					default:
 						return minionStatus;

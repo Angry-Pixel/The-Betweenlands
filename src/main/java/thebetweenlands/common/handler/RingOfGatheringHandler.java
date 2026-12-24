@@ -1,8 +1,8 @@
 package thebetweenlands.common.handler;
 
-import net.minecraft.server.packs.resources.ReloadableResourceManager;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
@@ -12,9 +12,10 @@ import net.neoforged.neoforge.event.level.ChunkEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import thebetweenlands.common.component.entity.RingOfGatheringMinionData;
 import thebetweenlands.common.registries.AttachmentRegistry;
+import thebetweenlands.common.world.storage.ringofgathering.MinionStatus;
 import thebetweenlands.common.world.storage.ringofgathering.RingOfGatheringStorageManager;
 import thebetweenlands.common.world.storage.ringofgathering.instance.MinionHolder;
-import thebetweenlands.common.world.storage.ringofgathering.instance.RingOfGatheringData;
+import thebetweenlands.common.world.storage.ringofgathering.instance.MinionInstance;
 
 public class RingOfGatheringHandler {
 
@@ -70,21 +71,40 @@ public class RingOfGatheringHandler {
 		
 	}
 	
+//	private static void createNewMinionEntry(Level level, Entity entity, RingOfGatheringMinionData minionData) {
+//		
+//	}
+	
 	/**
-	 * 
-	 * @param minionHolder
+	 * Initializes a minion holder
+	 * @param level
 	 * @param entity
+	 * @param minionHolder
 	 * @requires minionHolder != null && entity != null
 	 * @requires !minionHolder.isInitialized()
 	 * @requires isMinion(entity)
 	 * @ensures  minionHolder.isInitialized()
+	 * @ensures  minionHolder.isValid()
 	 */
-	private static void initializeMinionData(MinionHolder minionHolder, Entity entity) {
+	private static void initializeMinionData(Level level, Entity entity, RingOfGatheringMinionData minionData, MinionHolder minionHolder) {
+		// Get the uninitialized loaded minion instance
+		MinionInstance minionInstance = minionHolder.getLoadedData();
 		
+		// Initialize minion instance
+		minionInstance.initializeEntityData(level.registryAccess(), entity);
+		minionInstance.initializePosition(level.dimension(), entity.blockPosition());
+		minionInstance.setMinionGeneration(minionData.minionGeneration());
+		minionInstance.finalizeInitialization(MinionStatus.ALIVE);
+		
+		// Update the saved data according to the requirements of MinionHolder
+		minionHolder.updateSavedData();
+		
+		assert minionHolder.isValid();
 	}
 
 	public static void onEntityLoad(EntityJoinLevelEvent event) {
-		if (event.getLevel().isClientSide()) {
+		final Level level = event.getLevel();
+		if (level.isClientSide()) {
 			// Only run on the server
 			return;
 		}
@@ -99,11 +119,13 @@ public class RingOfGatheringHandler {
 		
 		assert minionData.isValid() : "isMinion postcondition";
 		
-		RingOfGatheringStorageManager storageManager = RingOfGatheringStorageManager.getStorageManager(event.getLevel());
+		RingOfGatheringStorageManager storageManager = RingOfGatheringStorageManager.getStorageManager(level);
 		MinionHolder minionHolder = storageManager.getOrCreateMinionHolder(minionData);
 		
 		if (!minionHolder.isInitialized()) {
-			initializeMinionData(minionHolder, entity);
+			// We are adding the minion to the owner's minion list for the first time
+			initializeMinionData(level, entity, minionData, minionHolder);
+			return;
 		}
 		
 		

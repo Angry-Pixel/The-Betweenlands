@@ -6,8 +6,11 @@ import java.util.UUID;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
+import org.jetbrains.annotations.VisibleForTesting;
+
 import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.entity.Entity;
 import net.neoforged.neoforge.common.util.INBTSerializable;
 
 public class MinionHolder implements INBTSerializable<CompoundTag> {
@@ -25,13 +28,25 @@ public class MinionHolder implements INBTSerializable<CompoundTag> {
 	/**
 	 * Loaded instance when the entity is loaded
 	 */
-	private MinionInstance loadedInstance = null;
+	private MinionInstance loadedInstance;
 	
 	// #region constructors
-	public MinionHolder(UnloadedMinionData unloadedMinion) {
-		Objects.requireNonNull(unloadedMinion);
-		this.uuid       = Objects.requireNonNull(unloadedMinion.getMinionUUID());
-		this.unloadedInstance = unloadedMinion;
+	/**
+	 * Constructs a new unloaded minion holder from parsed minion save data.
+	 * @param savedData
+	 * 
+	 * @requires savedData != null
+	 * @requires savedData.isInitialized()
+	 */
+	public MinionHolder(UnloadedMinionData savedData) {
+		Objects.requireNonNull(savedData);	
+		assert savedData.isInitialized() : "precondition";
+
+		this.uuid             = Objects.requireNonNull(savedData.getMinionUUID());
+		this.unloadedInstance = savedData;
+		this.loadedInstance   = null;
+		
+		assert this.isValid();
 	}
 	
 	private MinionHolder(
@@ -39,12 +54,11 @@ public class MinionHolder implements INBTSerializable<CompoundTag> {
 			UnloadedMinionData savedData,
 			MinionInstance loadedInstance
 	) {
-		Objects.requireNonNull(uuid);
-		Objects.requireNonNull(savedData);
-		Objects.requireNonNull(loadedInstance);
-		this.uuid = uuid;
-		this.unloadedInstance = savedData;
-		this.loadedInstance = loadedInstance;
+		this.uuid             = Objects.requireNonNull(uuid);
+		this.unloadedInstance = Objects.requireNonNull(savedData);
+		this.loadedInstance   = Objects.requireNonNull(loadedInstance);
+
+		assert this.isValid();
 	}
 
 	/**
@@ -63,10 +77,55 @@ public class MinionHolder implements INBTSerializable<CompoundTag> {
 	public static MinionHolder createUninitialized(UUID uuid) {
 		UnloadedMinionData savedData = UnloadedMinionData.createUninitialized(uuid);
 		MinionInstance loadedInstance = MinionInstance.createUninitialized(uuid);
+		loadedInstance.setDirty(true);
 		
 		return new MinionHolder(uuid, savedData, loadedInstance);
 	}
 	// #endregion constructors
+
+	// #region class invariant (so I don't go insane)
+	@VisibleForTesting
+	public boolean isValid() {
+		Objects.requireNonNull(this.uuid);
+		Objects.requireNonNull(this.unloadedInstance);
+		
+		assert Objects.equals(this.uuid, this.unloadedInstance.uuid);
+		
+		if (this.loadedInstance != null) {
+			// We're loaded
+			assert Objects.equals(this.uuid, this.loadedInstance.uuid);
+		}
+		
+		if (!this.unloadedInstance.isInitialized()) {
+			// Saved data is only uninitialized if the entire thing is uninitialized
+			// If we're uninitialzed, then we're constructing new minion data from
+			//    an entity that exists in the world
+			// So, we always have a loadedInstance
+			Objects.requireNonNull(this.loadedInstance);
+
+			// The loaded instance must also be uninitialized
+			// As soon as the loaded instance is initialized, the save data must be updated accordingly
+			assert !this.loadedInstance.isInitialized();
+			assert this.loadedInstance.isDirty();
+		} else if (this.loadedInstance != null) {
+			// We've got initialized save data and a loaded instance
+			
+			// Our loaded instance must be initialized if our save data is initialized
+			assert this.loadedInstance.isInitialized();
+			
+			// Saved data must have parsed keys
+			Objects.requireNonNull(this.unloadedInstance.getEntityTypeKey());
+			Objects.requireNonNull(this.unloadedInstance.getDimensionKey());
+		}
+
+		if (this.loadedInstance != null) {
+			assert this.loadedInstance.isValid();
+		}
+		// assert this.unloadedInstance.isValid();
+		
+		return true;
+	}
+	// #endregion
 	
 	// #region getters
 	@Nonnull
@@ -82,25 +141,6 @@ public class MinionHolder implements INBTSerializable<CompoundTag> {
 	@Nullable
 	public MinionInstance getLoadedData() {
 		return this.loadedInstance;
-	}
-	
-	public boolean isInitialized() {
-		return false;
-	}
-	
-	/**
-	 * @return whether the loaded data is dirty and the saved data needs updating
-	 */
-	public boolean isLoadedDirty() {
-		return this.isLoaded() && this.loadedInstance.isDirty();
-	}
-	
-	private AbstractMinionData getCurrentInstance() {
-		if (this.isLoadedDirty()) {
-			return this.getLoadedData();
-		} else {
-			return this.getSavedData();
-		}
 	}
 	
 	/**
@@ -122,6 +162,39 @@ public class MinionHolder implements INBTSerializable<CompoundTag> {
 	}
 	// #endregion getters
 
+	/**
+	 * @return whether the loaded data is dirty and the saved data needs updating
+	 */
+	public boolean isLoadedDirty() {
+		return this.isLoaded() && this.loadedInstance.isDirty();
+	}
+	
+	private AbstractMinionData getCurrentInstance() {
+		if (this.isLoadedDirty()) {
+			return this.getLoadedData();
+		} else {
+			return this.getSavedData();
+		}
+	}
+	
+	
+	// #region initialization
+	public boolean isInitialized() {
+		assert this.isValid();
+		
+		if (this.loadedInstance != null) {
+			return this.loadedInstance.isInitialized();
+		} else {
+			assert this.unloadedInstance.isInitialized() : "class invariant";
+			return true;
+		}
+	}
+	
+//	public void initializeFrom(Entity entity) {
+//		assert !this.isInitialized();
+//	}
+	// #endregion initialization
+	
 	/**
 	 * Attempts to update the data in {@link #getSavedData()} to match the data in {@link #getLoadedData()}, if {@link #isLoaded()}
 	 */

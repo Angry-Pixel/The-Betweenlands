@@ -68,13 +68,13 @@ public class UnloadedMinionData extends AbstractMinionData implements INBTSerial
 	}
 
 	/**
-	 * Creates a new {@link MinionStatus#UNINITALIZED uninitialized} minion entry.
+	 * Creates a new {@link MinionStatus#UNINITIALIZED uninitialized} minion entry.
 	 * @param uuid
 	 * @param sig
 	 */
 	private UnloadedMinionData(UUID uuid, Void sig) {
 		super();
-		this.status = MinionStatus.UNINITALIZED;
+		this.status = MinionStatus.UNINITIALIZED;
 		this.uuid   = uuid;
 		this.generation = 0;
 
@@ -88,7 +88,7 @@ public class UnloadedMinionData extends AbstractMinionData implements INBTSerial
 	}
 
 	/**
-	 * Creates a new {@link MinionStatus#UNINITALIZED uninitialized} minion data holder.
+	 * Creates a new {@link MinionStatus#UNINITIALIZED uninitialized} minion data holder.
 	 * @param uuid
 	 * @return
 	 * @ensures \result != null
@@ -106,10 +106,10 @@ public class UnloadedMinionData extends AbstractMinionData implements INBTSerial
 	 */
 	public void updateData(MinionInstance loadedInstance) {
 		if (!loadedInstance.isInitialized()) {
-			assert loadedInstance.getStatus() == MinionStatus.UNINITALIZED;
+			assert loadedInstance.getStatus() == MinionStatus.UNINITIALIZED;
 			
 			// loadedInstance is UNINITIALIZED: we cannot be sure anything else exists
-			this.status = MinionStatus.UNINITALIZED;
+			this.status = MinionStatus.UNINITIALIZED;
 			return;
 		}
 		
