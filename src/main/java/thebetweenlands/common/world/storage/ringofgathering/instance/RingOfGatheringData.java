@@ -74,7 +74,9 @@ public class RingOfGatheringData implements INBTSerializable<CompoundTag> {
 			
 			// Minion holders are ordered correctly because MinionData is an ordered map
 			for (MinionHolder minionHolder : this.minionData.values()) {
-				listTag.add(minionHolder.serializeNBT(provider));
+				if (minionHolder.canSaveToFile()) {
+					listTag.add(minionHolder.serializeNBT(provider));
+				}
 			}
 		}
 		

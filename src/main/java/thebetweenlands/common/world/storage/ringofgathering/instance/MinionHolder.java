@@ -8,6 +8,7 @@ import javax.annotation.Nullable;
 import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.nbt.CompoundTag;
 import net.neoforged.neoforge.common.util.INBTSerializable;
+import thebetweenlands.common.world.storage.ringofgathering.MinionStatus;
 
 public class MinionHolder implements INBTSerializable<CompoundTag> {
 
@@ -44,34 +45,25 @@ public class MinionHolder implements INBTSerializable<CompoundTag> {
 	public MinionInstance getLoadedData() {
 		return this.loadedInstance;
 	}
-	// #endregion getters
-
+	
 	/**
-	 * Attempts to update the data in {@link #getSavedData()} to match the data in {@link #getLoadedData()}, if {@link #isLoaded()}
+	 * @return whether the loaded data is dirty and the saved data needs updating
 	 */
-	public void updateSavedData() {
-		if (!this.isLoaded()) {
-			return;
-		}
-		
-		final UnloadedMinionData unloadedInstance = this.unloadedInstance;
-		final MinionInstance loadedInstance = this.loadedInstance;
-		
-		if (loadedInstance.isDirty()) {
-			unloadedInstance.updateData(loadedInstance);
-			loadedInstance.setDirty(false);
-		}
+	public boolean isLoadedDirty() {
+		return this.isLoaded() && this.loadedInstance.isDirty();
 	}
 	
-
-	public MinionInstance getOrLoad() {
-		if (this.isLoaded()) {
-			return this.loadedInstance;
+	/**
+	 * Determines whether this minion entry should be saved to file.
+	 * This is only false when a new entry was partially initialized but failed before completing.
+	 * @return whether this minion entry should be written to NBT
+	 */
+	public boolean canSaveToFile() {
+		if (this.isLoadedDirty()) {
+			return this.getLoadedData().getStatus() != MinionStatus.UNINITALIZED;
 		} else {
-			MinionInstance minionInstance = new MinionInstance();
+			return this.getSavedData().getStatus() != MinionStatus.UNINITALIZED;
 		}
-		// TODO
-		return this.loadedInstance;
 	}
 	
 	/**
@@ -81,6 +73,30 @@ public class MinionHolder implements INBTSerializable<CompoundTag> {
 	 */
 	public boolean requiresImmediateRecheck() {
 		return this.isLoaded() && this.loadedInstance.requiresImmediateRecheck();
+	}
+	// #endregion getters
+
+	/**
+	 * Attempts to update the data in {@link #getSavedData()} to match the data in {@link #getLoadedData()}, if {@link #isLoaded()}
+	 */
+	public void updateSavedData() {
+		if (this.isLoadedDirty()) {
+			this.unloadedInstance.updateData(this.loadedInstance);
+			this.loadedInstance.setDirty(false);
+		}
+	}
+	
+	/**
+	 * Gets the loaded instance, or loads a new one if currently unloaded.
+	 * @param registries
+	 * @return
+	 */
+	public MinionInstance getOrLoad(Provider registries) {
+		if (!this.isLoaded() && this.canLoad()) {
+			this.loadedInstance = new MinionInstance(registries, this.unloadedInstance);
+		}
+		
+		return this.loadedInstance;
 	}
 	
 	/**

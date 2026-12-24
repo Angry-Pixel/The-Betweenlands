@@ -12,6 +12,7 @@ import net.minecraft.world.level.storage.DimensionDataStorage;
 import net.neoforged.neoforge.attachment.IAttachmentHolder;
 import thebetweenlands.common.component.entity.RingOfGatheringMinionData;
 import thebetweenlands.common.registries.AttachmentRegistry;
+import thebetweenlands.common.world.storage.ringofgathering.instance.MinionHolder;
 import thebetweenlands.common.world.storage.ringofgathering.instance.MinionInstance;
 import thebetweenlands.common.world.storage.ringofgathering.instance.RingOfGatheringData;
 
@@ -147,6 +148,26 @@ public class RingOfGatheringStorageManager {
 		}
 		
 		return storage.getUserData();
+	}
+	
+	/**
+	 * Gets the associated minion holder for a minion's data.
+	 * If {@link RingOfGatheringMinionData#ownerUuid() the owner} has no minion with the
+	 * specified {@link RingOfGatheringMinionData#minionUuid() minion uuid}, then a new
+	 * blank minion holder is created.
+	 * @param minion
+	 * @return
+	 */
+	public MinionHolder getOrCreateMinionHolder(RingOfGatheringMinionData minion) {
+		if (!minion.isValid()) {
+			return null;
+		}
+		
+		RingOfGatheringData ownerData = this.getOwnerData(minion.ownerUuid());
+		
+		// TODO once adding / getting minions is set up
+		
+		return null;
 	}
 	
 	/**

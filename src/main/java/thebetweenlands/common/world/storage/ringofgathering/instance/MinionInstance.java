@@ -3,6 +3,7 @@ package thebetweenlands.common.world.storage.ringofgathering.instance;
 import javax.annotation.Nonnull;
 
 import net.minecraft.core.Holder;
+import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.Entity;
@@ -24,11 +25,6 @@ public class MinionInstance {
 	 * <p>Additionally: If any minion is alive, then the owner's recruitment data is kept in memory even if they aren't online</p>
 	 */
 	private MinionStatus status;
-
-	/**
-	 * The minion's entity type.
-	 */
-	private Holder<EntityType<?>> entityType;
 	
 	/**
 	 * The minion's "generation".<br>
@@ -41,7 +37,20 @@ public class MinionInstance {
 	 * </p>
 	 */
 	private long minionGeneration;
+
+
+	/**
+	 * The minion's entity type.
+	 */
+	private Holder<EntityType<?>> entityType;
 	
+	/**
+	 * If the entity is alive, this is the minion's NBT as of the last autosave.
+	 * Otherwise, this is the minion's nbt immediately before unloading or dying.
+	 */
+	private CompoundTag entityNBT;
+
+
 	/**
 	 * If the entity is alive, this is the entity's dimension as of the last autosave.
 	 * Otherwise, this is the dimension that the minion was in immediately before unloading or dying.
@@ -54,11 +63,6 @@ public class MinionInstance {
 	 */
 	private ChunkPos chunkPos;
 	
-	/**
-	 * If the entity is alive, this is the minion's NBT as of the last autosave.
-	 * Otherwise, this is the minion's nbt immediately before unloading or dying.
-	 */
-	private CompoundTag entityNBT;
 	
 	/**
 	 * Does the saved data need updating?
@@ -74,6 +78,18 @@ public class MinionInstance {
 	private boolean requiresRecheck = false;
 	// #endregion fields
 
+	public MinionInstance() {
+		// TODO Auto-generated constructor stub
+	}
+	
+	public MinionInstance(Provider registries, UnloadedMinionData unloadedData) {
+		this.status = unloadedData.getStatus();
+		this.minionGeneration = unloadedData.getMinionGeneration();
+		
+		this.entityType = registries.holderOrThrow(unloadedData.getEntityTypeKey());
+		this.entityNBT = unloadedData.getEntityNBT().copy();
+	}
+	
 	
 	// #region update from entity
 	public void updateFrom(Entity entity) {

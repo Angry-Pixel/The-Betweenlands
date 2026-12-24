@@ -110,21 +110,22 @@ public class UnloadedMinionData implements INBTSerializable<CompoundTag> {
 			status = MinionStatus.UNLOADED;
 		}
 		this.status = status;
+		this.minionGeneration = loadedInstance.getMinionGeneration();
 		
 		// Get and serialize entity type
 		final Holder<EntityType<?>> entityType = loadedInstance.getEntityType();
 		final ResourceKey<EntityType<?>> entityTypeKey = entityType.getKey();
 		this.entityTypeId = entityTypeKey.location().toString();
 		this.entityTypeKey = entityTypeKey;
+		// Get a copy of the entity nbt
+		this.entityNBT = loadedInstance.getEntityNBT().copy();
 		
 		// Get and serialize dimension
 		final ResourceKey<Level> dimensionKey = loadedInstance.getDimension();
 		this.dimensionId = dimensionKey.location().toString();
 		this.dimensionKey = dimensionKey;
-		
-		// Save chunk pos and entity nbt
+		// Save chunk pos
 		this.chunkPos = loadedInstance.getChunkPos();
-		this.entityNBT = loadedInstance.getEntityNBT();
 	}
 
 	@Override

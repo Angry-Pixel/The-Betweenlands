@@ -6,29 +6,41 @@ import net.minecraft.util.StringRepresentable;
 
 public enum MinionStatus implements StringRepresentable {
 	/**
-	 * Minion is currently alive (set on world autosave and minion dimension change)
+	 * Minion is currently alive in the world.
+	 * This is serialized as "unloaded".
 	 */
-	ALIVE("alive"),
+	ALIVE("alive", false),
 	/**
 	 * Minion is currently dead
 	 */
-	DEAD("dead"),
+	DEAD("dead", true),
 	/**
 	 * Minion went into unloaded chunks
 	 */
-	UNLOADED("unloaded"),
+	UNLOADED("unloaded", true),
 	/**
 	 * Minion could not be found when we looked up their last chunk and dimension.
 	 * Also: the fallback when we can't parse a {@link MinionStatus} from name.
 	 */
-	MISSING("missing");
+	MISSING("missing", true),
+	/**
+	 * A minion entry has been created (i.e. a new minion), but it hasn't finished being set up.
+	 * UNINITIALIZED entries are not saved to file.
+	 */
+	UNINITALIZED("uninitialized", false);
 	
 	public static final Codec<MinionStatus> CODEC = StringRepresentable.fromEnum(MinionStatus::values).orElse(MISSING);
 	
 	private final String name;
+	private final boolean serializable;
 	
-	private MinionStatus(String name) {
+	private MinionStatus(String name, boolean serializable) {
 		this.name = name;
+		this.serializable = serializable;
+	}
+	
+	public boolean isSerializable() {
+		return this.serializable;
 	}
 	
 	@Override
