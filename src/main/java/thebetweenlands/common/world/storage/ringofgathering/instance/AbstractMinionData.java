@@ -27,7 +27,7 @@ public abstract class AbstractMinionData {
 	 * <p>Additionally: If any minion is alive, then the owner's recruitment data is kept in memory even if they aren't online</p>
 	 */
 	@Nonnull
-	protected MinionStatus status;
+	protected MinionStatus status = MinionStatus.UNINITALIZED;
 
 	/**
 	 * The minion's UUID. This is different to an entity's UUID.
@@ -64,6 +64,8 @@ public abstract class AbstractMinionData {
 	/**
 	 * If the entity is alive, this is the minion's NBT as of the last autosave.
 	 * Otherwise, this is the minion's nbt immediately before unloading or dying.
+	 * 
+	 * @invariant this.isInitialized() ==> this.entityNBT != null
 	 */
 	protected CompoundTag entityNBT;
 	// #endregion entity info fields
@@ -84,6 +86,8 @@ public abstract class AbstractMinionData {
 	/**
 	 * If the entity is alive, this is the entity's chunk position as of the last autosave.
 	 * Otherwise, this is the position of the minion's chunk immediately before unloading or dying.
+	 * 
+	 * @invariant this.isInitialized() ==> this.chunkPos != null
 	 */
 	protected ChunkPos chunkPos;
 	// #endregion position fields
@@ -177,8 +181,9 @@ public abstract class AbstractMinionData {
 	 * Otherwise, this is the minion's nbt immediately before unloading or dying.
 	 * 
 	 * @return
+	 * 
+	 * @ensures this.isInitialized() ==> \result != null
 	 */
-	@Nonnull
 	public CompoundTag getEntityNBT() {
 		return this.entityNBT;
 	}
@@ -205,8 +210,9 @@ public abstract class AbstractMinionData {
 	 * Otherwise, this is the position of the minion's chunk immediately before unloading or dying.
 	 * 
 	 * @return
+	 * 
+	 * @ensures this.isInitialized() ==> \result != null
 	 */
-	@Nonnull
 	public ChunkPos getChunkPos() {
 		return this.chunkPos;
 	}

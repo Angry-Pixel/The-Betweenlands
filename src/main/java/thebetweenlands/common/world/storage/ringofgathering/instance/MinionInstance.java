@@ -22,9 +22,8 @@ public class MinionInstance extends AbstractMinionData {
 	/**
 	 * The minion's entity type.
 	 * 
-	 * @invariant this.isInitialized() ==> entityType != null
+	 * @invariant this.isInitialized() ==> this.entityType != null
 	 */
-	@Nonnull
 	private Holder<EntityType<?>> entityType;
 
 	/**
@@ -35,10 +34,9 @@ public class MinionInstance extends AbstractMinionData {
 	 * Otherwise, this is the dimension that the minion was in immediately before unloading or dying.
 	 * </p>
 	 * 
-	 * @invariant this.isInitialized() ==> dimensionKey != null
+	 * @invariant this.isInitialized() ==> this.dimensionKey != null
 	 */
-	@Nullable
-	private ResourceKey<Level> dimensionKey = null;
+	private ResourceKey<Level> dimensionKey;
 	// #endregion minion fields
 
 	// #region dirtiness fields
@@ -61,20 +59,41 @@ public class MinionInstance extends AbstractMinionData {
 	 * @param uuid
 	 */
 	public MinionInstance(UUID uuid) {
-		this.status = MinionStatus.UNINITALIZED;
-		this.uuid = uuid;
+		this.status     = MinionStatus.UNINITALIZED;
+		this.uuid       = uuid;
 		this.generation = 0;
 		
+		this.entityType = null;
+		this.entityNBT  = null;
 		
+		this.dimensionKey = null;
+		this.chunkPos     = null;
 	}
 	
+	/**
+	 * Creates a new initialized minion instance from a valid saved data instance
+	 * @param registries
+	 * @param unloadedData
+	 * 
+	 * @requires unloadedData.isInitialized()
+	 * @requires unloadedData.getEntityTypeKey() != null
+	 */
 	public MinionInstance(Provider registries, UnloadedMinionData unloadedData) {
-		this.status = unloadedData.getStatus();
-		this.uuid   = unloadedData.uuid;
-		this.generation = unloadedData.getMinionGeneration();
+		assert unloadedData.isInitialized() : "precondition";
+		assert unloadedData.getEntityTypeKey() != null : "precondition";
 		
+		// Load minion data fields
+		this.status     = unloadedData.getStatus();
+		this.uuid       = unloadedData.getMinionUUID();
+		this.generation = unloadedData.getMinionGeneration();
+
+		// Load entity fields
 		this.entityType = registries.holderOrThrow(unloadedData.getEntityTypeKey());
-		this.entityNBT = unloadedData.getEntityNBT().copy();
+		this.entityNBT  = unloadedData.getEntityNBT().copy();
+
+		// Load position fields
+		this.dimensionKey = unloadedData.getDimensionKey();
+		this.chunkPos     = unloadedData.getChunkPos();
 	}
 	
 	
@@ -117,19 +136,42 @@ public class MinionInstance extends AbstractMinionData {
 
 
 	// #region getters
+	/**
+	 * Parsed entity type of the minion.
+	 * 
+	 * @return
+	 * 
+	 * @ensures this.isInitialized() ==> \result != null
+	 */
 	@Override
-	@Nonnull
 	public ResourceKey<EntityType<?>> getEntityTypeKey() {
 		return this.entityType.getKey();
 	}
-	
-	@Nonnull
+
+	/**
+	 * Parsed entity type of the minion.
+	 * 
+	 * @return
+	 * 
+	 * @ensures this.isInitialized() ==> \result != null
+	 */
 	public Holder<EntityType<?>> getEntityType() {
 		return this.entityType;
 	}
 
+	/**
+	 * Parsed dimension key for the minion.
+	 * 
+	 * <p>
+	 * If the entity is alive, this is the entity's dimension as of the last autosave.
+	 * Otherwise, this is the dimension that the minion was in immediately before unloading or dying.
+	 * </p>
+	 * 
+	 * @return
+	 * 
+	 * @ensures this.isInitialized() ==> \result != null
+	 */
 	@Override
-	@Nonnull
 	public ResourceKey<Level> getDimensionKey() {
 		return this.dimensionKey;
 	}
