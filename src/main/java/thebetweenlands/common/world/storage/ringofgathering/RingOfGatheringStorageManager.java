@@ -113,7 +113,7 @@ public class RingOfGatheringStorageManager {
 		String storageName = RingOfGatheringStorage.ID_PREFIX + uuid.toString();
 		
 		// Get and return the storage data associated with this uuid
-		RingOfGatheringStorage storage = dataStorage.get(RingOfGatheringStorage.factory(uuid), storageName);
+		RingOfGatheringStorage storage = dataStorage.computeIfAbsent(RingOfGatheringStorage.factory(uuid), storageName);
 		this.loadedStorage.put(uuid, storage);
 		return storage;
 	}
