@@ -8,7 +8,6 @@ import javax.annotation.Nullable;
 import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.nbt.CompoundTag;
 import net.neoforged.neoforge.common.util.INBTSerializable;
-import thebetweenlands.common.world.storage.ringofgathering.MinionStatus;
 
 public class MinionHolder implements INBTSerializable<CompoundTag> {
 
@@ -53,17 +52,21 @@ public class MinionHolder implements INBTSerializable<CompoundTag> {
 		return this.isLoaded() && this.loadedInstance.isDirty();
 	}
 	
+	private AbstractMinionData getCurrentInstance() {
+		if (this.isLoadedDirty()) {
+			return this.getLoadedData();
+		} else {
+			return this.getSavedData();
+		}
+	}
+	
 	/**
 	 * Determines whether this minion entry should be saved to file.
 	 * This is only false when a new entry was partially initialized but failed before completing.
 	 * @return whether this minion entry should be written to NBT
 	 */
 	public boolean canSaveToFile() {
-		if (this.isLoadedDirty()) {
-			return this.getLoadedData().getStatus() != MinionStatus.UNINITALIZED;
-		} else {
-			return this.getSavedData().getStatus() != MinionStatus.UNINITALIZED;
-		}
+		return this.getCurrentInstance().isInitialized();
 	}
 	
 	/**

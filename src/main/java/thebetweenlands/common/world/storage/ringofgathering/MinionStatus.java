@@ -57,4 +57,21 @@ public enum MinionStatus implements StringRepresentable {
 		
 		return fallback;
 	}
+	
+	public static MinionStatus deserialized(String name, MinionStatus fallback) {
+		for (MinionStatus minionStatus : MinionStatus.values()) {
+			if (minionStatus.getSerializedName().equals(name)) {
+				switch (minionStatus) {
+					case ALIVE:
+						return UNLOADED;
+					case UNINITALIZED:
+						return fallback;
+					default:
+						return minionStatus;
+				}
+			}
+		}
+		
+		return fallback;
+	}
 }

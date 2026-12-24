@@ -1,7 +1,6 @@
 package thebetweenlands.common.world.storage.ringofgathering.instance;
 
 import java.util.Optional;
-import java.util.UUID;
 
 import javax.annotation.Nullable;
 
@@ -26,42 +25,11 @@ import thebetweenlands.common.world.storage.ringofgathering.MinionStatus;
  * Designed to be durable against things like id changes or mod removals/readditions,
  * because we're dealing with player's pets here and we really don't want to accidentally lose track of them or something.
  */
-public class UnloadedMinionData implements INBTSerializable<CompoundTag> {
+public class UnloadedMinionData extends AbstractMinionData implements INBTSerializable<CompoundTag> {
 
 	public static final String MINION_UUID_KEY = "uuid";
 	
 	// #region fields
-	/**
-	 * The minion's current status.<br>
-	 * {@link MinionStatus#ALIVE} is serialized as {@link MinionStatus#UNLOADED}.
-	 * 
-	 * <p>Additionally: If any minion is alive, then the owner's recruitment data is kept in memory even if they aren't online</p>
-	 */
-	private MinionStatus status;
-	
-	/**
-	 * The minion's UUID. This is different to an entity's UUID.
-	 * 
-	 * <p>
-	 * A minion that gets resummoned <i>may</i> have a different Entity UUID,
-	 * but the Minion UUID will always be the same.
-	 * </p>
-	 */
-	private UUID uuid;
-	
-	/**
-	 * The minion's "generation".<br>
-	 * The generation is incremented every time the minion is recreated from NBT,
-	 * and can be used to identify and remove duplicate minions.
-	 * 
-	 * <p>
-	 * I'm not planning on adding integer overflow handling because there's no way one minion gets
-	 * resummoned more than 9 quintillion times
-	 * </p>
-	 */
-	private long minionGeneration;
-
-
 	/**
 	 * Entity type of the minion
 	 */
@@ -70,14 +38,8 @@ public class UnloadedMinionData implements INBTSerializable<CompoundTag> {
 	/**
 	 * Parsed entity type of the minion
 	 */
+	@Nullable
 	private ResourceKey<EntityType<?>> entityTypeKey = null;
-	
-	/**
-	 * If the entity is alive, this is the minion's NBT as of the last autosave.
-	 * Otherwise, this is the minion's nbt immediately before unloading or dying.
-	 */
-	private CompoundTag entityNBT;
-
 
 	/**
 	 * If the entity is alive, this is the entity's dimension as of the last autosave.
@@ -86,15 +48,15 @@ public class UnloadedMinionData implements INBTSerializable<CompoundTag> {
 	private String dimensionId;
 	
 	/**
-	 * Parsed dimension key for the minion
+	 * Parsed dimension key for the minion.
+	 * 
+	 * <p>
+	 * If the entity is alive, this is the entity's dimension as of the last autosave.
+	 * Otherwise, this is the dimension that the minion was in immediately before unloading or dying.
+	 * </p>
 	 */
+	@Nullable
 	private ResourceKey<Level> dimensionKey = null;
-	
-	/**
-	 * If the entity is alive, this is the entity's chunk position as of the last autosave.
-	 * Otherwise, this is the position of the minion's chunk immediately before unloading or dying.
-	 */
-	private ChunkPos chunkPos;
 	// #endregion fields
 	
 	
@@ -103,6 +65,14 @@ public class UnloadedMinionData implements INBTSerializable<CompoundTag> {
 	 * @param loadedInstance the loaded minion data to update the data here for
 	 */
 	public void updateData(MinionInstance loadedInstance) {
+		if (!loadedInstance.isInitialized()) {
+			assert loadedInstance.getStatus() == MinionStatus.UNINITALIZED;
+			
+			// loadedInstance is UNINITIALIZED: we cannot be sure anything else exists
+			this.status = MinionStatus.UNINITALIZED;
+			return;
+		}
+		
 		// Update minion status
 		MinionStatus status = loadedInstance.getStatus();
 		if (status == MinionStatus.ALIVE) {
@@ -110,20 +80,20 @@ public class UnloadedMinionData implements INBTSerializable<CompoundTag> {
 			status = MinionStatus.UNLOADED;
 		}
 		this.status = status;
-		this.minionGeneration = loadedInstance.getMinionGeneration();
+		
+		this.generation = loadedInstance.generation;
 		
 		// Get and serialize entity type
-		final Holder<EntityType<?>> entityType = loadedInstance.getEntityType();
-		final ResourceKey<EntityType<?>> entityTypeKey = entityType.getKey();
-		this.entityTypeId = entityTypeKey.location().toString();
+		final ResourceKey<EntityType<?>> entityTypeKey = loadedInstance.getEntityTypeKey();
 		this.entityTypeKey = entityTypeKey;
+		this.entityTypeId  = entityTypeKey.location().toString();
 		// Get a copy of the entity nbt
 		this.entityNBT = loadedInstance.getEntityNBT().copy();
 		
 		// Get and serialize dimension
-		final ResourceKey<Level> dimensionKey = loadedInstance.getDimension();
-		this.dimensionId = dimensionKey.location().toString();
+		final ResourceKey<Level> dimensionKey = loadedInstance.getDimensionKey();
 		this.dimensionKey = dimensionKey;
+		this.dimensionId = dimensionKey.location().toString();
 		// Save chunk pos
 		this.chunkPos = loadedInstance.getChunkPos();
 	}
@@ -134,7 +104,7 @@ public class UnloadedMinionData implements INBTSerializable<CompoundTag> {
 		
 		tag.putString("status", this.status.name());
 		tag.putUUID(MINION_UUID_KEY, this.uuid);
-		tag.putLong("generation", this.minionGeneration);
+		tag.putLong("generation", this.generation);
 		
 		tag.putString("entity_id", this.entityTypeId);
 		tag.put("entity_tag", this.entityNBT);
@@ -147,9 +117,9 @@ public class UnloadedMinionData implements INBTSerializable<CompoundTag> {
 
 	@Override
 	public void deserializeNBT(Provider provider, CompoundTag tag) {
-		this.status = MinionStatus.byNameOrElse(tag.getString("status"), MinionStatus.MISSING);
+		this.status = MinionStatus.deserialized(tag.getString("status"), MinionStatus.MISSING);
 		this.uuid = tag.getUUID(MINION_UUID_KEY);
-		this.minionGeneration = tag.getLong("generation");
+		this.generation = tag.getLong("generation");
 		
 		this.entityTypeId = tag.getString("entity_id");
 		this.entityNBT = tag.getCompound("entity_tag");
@@ -167,6 +137,7 @@ public class UnloadedMinionData implements INBTSerializable<CompoundTag> {
 	 * @param provider
 	 */
 	public void reparseKeys(Provider provider) {
+		// TODO call this upon data reload
 		// Parse the dimension and entity type
 		this.entityTypeKey = getKey(provider, Registries.ENTITY_TYPE, this.entityTypeId);
 		this.dimensionKey  = getKey(provider, Registries.DIMENSION,   this.dimensionId);
@@ -216,48 +187,24 @@ public class UnloadedMinionData implements INBTSerializable<CompoundTag> {
 	}
 
 	// #region getters
-	// #region minion info
-	public MinionStatus getStatus() {
-		return this.status;
-	}
-	
-	public UUID getMinionUUID() {
-		return this.uuid;
-	}
-	
-	public long getMinionGeneration() {
-		return this.minionGeneration;
-	}
-	// #endregion minion info
-
-	// #region entity info
 	public String getEntityTypeId() {
 		return this.entityTypeId;
 	}
-
+	
+	@Override
 	@Nullable
 	public ResourceKey<EntityType<?>> getEntityTypeKey() {
 		return this.entityTypeKey;
 	}
-
-	public CompoundTag getEntityNBT() {
-		return this.entityNBT;
-	}
-	// #endregion entity info
-
-	// #region position info
+	
 	public String getDimensionId() {
 		return this.dimensionId;
 	}
 	
+	@Override
 	@Nullable
 	public ResourceKey<Level> getDimensionKey() {
 		return this.dimensionKey;
 	}
-
-	public ChunkPos getChunkPos() {
-		return this.chunkPos;
-	}
-	// #endregion position info
 	// #endregion getters
 }
