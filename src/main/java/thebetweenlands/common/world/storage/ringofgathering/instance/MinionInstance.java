@@ -85,6 +85,9 @@ public class MinionInstance extends AbstractMinionData {
 		this.dimensionKey = null;
 		this.chunkPos     = null;
 
+		this.isDirty = true;
+		this.requiresRecheck = false;
+		
 		assert this.isValid();
 	}
 	
@@ -114,6 +117,9 @@ public class MinionInstance extends AbstractMinionData {
 		this.dimensionKey = unloadedData.getDimensionKey();
 		this.chunkPos     = unloadedData.getChunkPos();
 		
+		this.isDirty = false;
+		this.requiresRecheck = false;
+		
 		assert this.isValid();
 	}
 
@@ -132,7 +138,7 @@ public class MinionInstance extends AbstractMinionData {
 
 	// #region class invariant (so I don't go insane)
 	@VisibleForTesting
-	boolean isValid() {
+	public boolean isValid() {
 		// UUID is always nonnull for us
 		Objects.requireNonNull(this.uuid);
 		
@@ -185,15 +191,15 @@ public class MinionInstance extends AbstractMinionData {
 	/**
 	 * Initializes the entity's position
 	 * @param dimension
-	 * @param entityPos
+	 * @param chunkPosition
 	 * 
 	 * @requires !this.isInitialized()
 	 */
-	public void initializePosition(ResourceKey<Level> dimension, BlockPos entityPos) {
+	public void initializePosition(ResourceKey<Level> dimension, ChunkPos chunkPosition) {
 		assert !this.isInitialized() : "precondition";
 		
 		this.dimensionKey = dimension;
-		this.chunkPos = new ChunkPos(entityPos);
+		this.chunkPos = chunkPosition;
 	}
 	
 	/**
@@ -241,7 +247,22 @@ public class MinionInstance extends AbstractMinionData {
 		this.status = Objects.requireNonNull(status);
 	}
 	
-	public void updateFrom(Entity entity) {
+	public void updateFrom(Level level, Entity entity) {
+		// Update entity type and entity type key
+		final EntityType<?> entityType = entity.getType();
+		if (entityType != this.entityType) {
+			this.entityType = entityType;
+
+			ResourceLocation entityTypeId = EntityType.getKey(entityType);
+			this.entityTypeKey = ResourceKey.create(Registries.ENTITY_TYPE, entityTypeId);
+		}
+
+		// Update entity NBT
+		this.entityNBT = entity.saveWithoutId(new CompoundTag());
+		
+		// Update dimension and position
+		this.dimensionKey = level.dimension();
+		this.chunkPos = entity.chunkPosition();
 		
 	}
 	// #endregion update from entity

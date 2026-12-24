@@ -149,7 +149,7 @@ public class MinionHolder implements INBTSerializable<CompoundTag> {
 	 * @return whether this minion entry should be written to NBT
 	 */
 	public boolean canSaveToFile() {
-		return this.getCurrentInstance().isInitialized();
+		return this.getSerializedInstance().isInitialized();
 	}
 	
 	/**
@@ -168,8 +168,21 @@ public class MinionHolder implements INBTSerializable<CompoundTag> {
 	public boolean isLoadedDirty() {
 		return this.isLoaded() && this.loadedInstance.isDirty();
 	}
+
+	/**
+	 * Gets the most up-to-date minion data instance.
+	 * That is: returns {@link #getLoadedData()} if loaded; otherwise, returns {@link #getSavedData()}
+	 * @return
+	 */
+	public AbstractMinionData getActiveInstance() {
+		if (this.isLoaded()) {
+			return this.getLoadedData();
+		} else {
+			return this.getSavedData();
+		}
+	}
 	
-	private AbstractMinionData getCurrentInstance() {
+	private AbstractMinionData getSerializedInstance() {
 		if (this.isLoadedDirty()) {
 			return this.getLoadedData();
 		} else {
@@ -236,7 +249,7 @@ public class MinionHolder implements INBTSerializable<CompoundTag> {
 		this.unloadedInstance.deserializeNBT(provider, tag);
 		
 		if (this.isLoaded()) {
-			// TODO maybe more?
+			// TODO definitely more
 			this.loadedInstance.markDirty();
 			this.loadedInstance.setShouldRecheck(true);
 		}

@@ -4,6 +4,7 @@ import java.util.Objects;
 import java.util.UUID;
 
 import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
 
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 import net.minecraft.core.HolderLookup.Provider;
@@ -54,6 +55,7 @@ public class RingOfGatheringData implements INBTSerializable<CompoundTag> {
 	}
 
 	// #region adding new minions
+	@Nullable
 	public MinionHolder getMinionHolderOrNull(UUID minionUUID) {
 		return this.minionData.get(minionUUID);
 	}

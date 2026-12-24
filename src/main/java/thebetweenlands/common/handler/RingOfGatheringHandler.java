@@ -1,21 +1,28 @@
 package thebetweenlands.common.handler;
 
+import java.util.Objects;
+
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Entity.RemovalReason;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.level.ChunkEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
+import thebetweenlands.common.TheBetweenlands;
 import thebetweenlands.common.component.entity.RingOfGatheringMinionData;
 import thebetweenlands.common.registries.AttachmentRegistry;
 import thebetweenlands.common.world.storage.ringofgathering.MinionStatus;
 import thebetweenlands.common.world.storage.ringofgathering.RingOfGatheringStorageManager;
 import thebetweenlands.common.world.storage.ringofgathering.instance.MinionHolder;
 import thebetweenlands.common.world.storage.ringofgathering.instance.MinionInstance;
+import thebetweenlands.common.world.storage.ringofgathering.instance.RingOfGatheringData;
 
 public class RingOfGatheringHandler {
 
@@ -51,6 +58,15 @@ public class RingOfGatheringHandler {
 		return isValidMinion(entity) && entity.hasData(AttachmentRegistry.RING_OF_GATHERING_MINION_DATA) && entity.getData(AttachmentRegistry.RING_OF_GATHERING_MINION_DATA).isValid();
 	}
 	
+	/**
+	 * Returns whether the entity with minion data {@code minionData} is outdated on minion holder {@code minionHolder}
+	 * @param minionHolder
+	 * @param minionData
+	 * @return
+	 */
+	private static boolean isOutdatedMinion(MinionHolder minionHolder, RingOfGatheringMinionData minionData) {
+		return minionData.minionGeneration() < minionHolder.getActiveInstance().getMinionGeneration();
+	}
 	
 	public static void onWorldSave(LevelEvent.Save event) {
 		final LevelAccessor level = event.getLevel();
@@ -80,38 +96,73 @@ public class RingOfGatheringHandler {
 	 * @param level
 	 * @param entity
 	 * @param minionHolder
-	 * @requires minionHolder != null && entity != null
+	 * @requires level != null && entity != null
+	 * @requires minionData != null && minionHolder != null
 	 * @requires !minionHolder.isInitialized()
 	 * @requires isMinion(entity)
+	 * @reqyures 
 	 * @ensures  minionHolder.isInitialized()
 	 * @ensures  minionHolder.isValid()
 	 */
 	private static void initializeMinionData(Level level, Entity entity, RingOfGatheringMinionData minionData, MinionHolder minionHolder) {
+		assert !minionHolder.isInitialized() && minionHolder.isValid() : "precondition";
+		assert isMinion(entity) : "precondition";
+		assert Objects.equals(minionData.minionUuid(), minionHolder.getUUID()) : "precondition";
+		
 		// Get the uninitialized loaded minion instance
 		MinionInstance minionInstance = minionHolder.getLoadedData();
 		
+		// TODO handling for if a dead mob?
+		
 		// Initialize minion instance
 		minionInstance.initializeEntityData(level.registryAccess(), entity);
-		minionInstance.initializePosition(level.dimension(), entity.blockPosition());
+		minionInstance.initializePosition(level.dimension(), entity.chunkPosition());
 		minionInstance.setMinionGeneration(minionData.minionGeneration());
 		minionInstance.finalizeInitialization(MinionStatus.ALIVE);
 		
 		// Update the saved data according to the requirements of MinionHolder
 		minionHolder.updateSavedData();
 		
+//		TheBetweenlands.LOGGER.info("Initialized minion entry for minion data {}, with entity {}", minionData, entity);
+		
 		assert minionHolder.isValid();
+	}
+	
+
+	/**
+	 * Updates the values of a minion instance
+	 * @param level
+	 * @param entity
+	 * @param minionInstance
+	 * @requires level != null && entity != null
+	 * @requires minionData != null && minionInstance != null
+	 * @requires minionInstance.isInitialized() && minionInstance.isValid()
+	 * @requires isMinion(entity)
+	 * @requires minionInstance.getMinionGeneration() <= minionData.minionGeneration()
+	 * @ensures minionInstance.getMinionGeneration() == \old(minionData.minionGeneration())
+	 * @ensures minionInstance.isInitialized() && minionInstance.isValid()
+	 */
+	private static void updateMinionData(Level level, Entity entity, RingOfGatheringMinionData minionData, MinionInstance minionInstance) {
+		assert minionInstance.isInitialized() && minionInstance.isValid() : "precondition";
+		assert isMinion(entity) : "precondition";
+		assert Objects.equals(minionData.minionUuid(), minionInstance.getMinionUUID()) : "precondition";
+		assert minionData.minionGeneration() >= minionInstance.getMinionGeneration() : "precondition";
+
+		minionInstance.updateFrom(level, entity);
+		minionInstance.setMinionGeneration(minionData.minionGeneration());
+
+		// Postconditions
+		assert minionData.minionGeneration() == minionInstance.getMinionGeneration() : "postcondition";
+		assert minionInstance.isInitialized() && minionInstance.isValid() : "postcondition";
 	}
 
 	public static void onEntityLoad(EntityJoinLevelEvent event) {
 		final Level level = event.getLevel();
-		if (level.isClientSide()) {
-			// Only run on the server
-			return;
-		}
-
-		Entity entity = event.getEntity();
+		final Entity entity = event.getEntity();
 		
-		if (!isMinion(entity)) {
+		if (level.isClientSide() || !isMinion(entity)) {
+			// Only run on the server
+			// Only run with valid minions
 			return;
 		}
 		
@@ -127,26 +178,130 @@ public class RingOfGatheringHandler {
 			initializeMinionData(level, entity, minionData, minionHolder);
 			return;
 		}
-		
-		
+
 		if (event.loadedFromDisk()) {
 			// Only run when an entity is set to be loaded from file
 			// We need to:
 			// 1. Prevent any minions with an outdated generation from spawning
 			// 2. Update the status of any minions to ALIVE
+
+			if (isOutdatedMinion(minionHolder, minionData)) {
+				// Prevent any minions with an outdated generation from spawning
+				event.setCanceled(true);
+			} else {
+				// Update minion data
+				MinionInstance instance = minionHolder.getOrLoad(level.registryAccess());
+				updateMinionData(level, entity, minionData, instance);
+			}
 			
 		} else {
 			// The entity is probably changing dimensions
 			
 		}
+		
+		assert minionHolder.isValid();
 	}
 	
 	public static void onEntityRemoval(EntityLeaveLevelEvent event) {
 		// Update minion data (e.g. mark minion as unloaded)... probably
 		// Also, update minion last seen and minion NBT
 		
+		final Level level = event.getLevel();
+		final Entity entity = event.getEntity();
+
+		if (level.isClientSide() || !isMinion(entity)) {
+			// Only run on the server
+			// Only run with valid minions
+			return;
+		}
+		
+		final Entity.RemovalReason removalReason = entity.getRemovalReason();
+		
+		RingOfGatheringMinionData minionData = entity.getData(AttachmentRegistry.RING_OF_GATHERING_MINION_DATA);
+		
+		assert minionData.isValid() : "isMinion postcondition";
+		
+		RingOfGatheringStorageManager storageManager = RingOfGatheringStorageManager.getStorageManager(level);
+		RingOfGatheringData ownerData = storageManager.getOwnerData(minionData.ownerUuid());
+		MinionHolder minionHolder = ownerData.getMinionHolderOrNull(minionData.minionUuid());
+
+		if (minionHolder == null ) {
+			TheBetweenlands.LOGGER.warn("Entity {} (marked as a generation {} minion {} of player {}) was removed from level {} with removal reason {}, without ever having a minion entry created",
+				entity, minionData.minionGeneration(), minionData.minionUuid(), minionData.ownerUuid(), level, removalReason);
+			return;
+		}
+
+		if (!minionHolder.isInitialized()) {
+			TheBetweenlands.LOGGER.warn("Entity {} (marked as a generation {} minion {} of player {}) was removed from level {} with removal reason {}, without ever having its minion entry initialized",
+				entity, minionData.minionGeneration(), minionData.minionUuid(), minionData.ownerUuid(), level, removalReason);
+			return;
+		}
+		
+		// If the minion is outdated, ignore
+		if (isOutdatedMinion(minionHolder, minionData)) {
+			return;
+		}
+		
+		// Get the loaded minion instance
+		MinionInstance minionInstance = minionHolder.getOrLoad(level.registryAccess());
+		
+		final MinionStatus currentMinionStatus = minionInstance.getStatus();
+		
+		switch (removalReason) {
+			case KILLED -> {
+				if (currentMinionStatus != MinionStatus.DEAD) {
+					if (entity instanceof LivingEntity) {
+						TheBetweenlands.LOGGER.warn("Living entity {} in level {} (marked as a generation {} minion {} of player {}) was removed due to death, but it has a minion status of {} (expected {})",
+							entity, level, minionData.minionGeneration(), minionData.minionUuid(), minionData.ownerUuid(), currentMinionStatus, MinionStatus.DEAD);
+					} else {
+						if (currentMinionStatus != MinionStatus.ALIVE) {
+							TheBetweenlands.LOGGER.warn("Non-living entity {} in level {} (marked as a generation {} minion {} of player {}) was removed due to death, but it has a minion status of {} (expected {})",
+								entity, level, minionData.minionGeneration(), minionData.minionUuid(), minionData.ownerUuid(), currentMinionStatus, MinionStatus.ALIVE);
+						}
+						// Non-living entities wouldn't trigger LivingDeathEvent
+						minionInstance.updateFrom(level, entity);
+						minionInstance.setStatus(MinionStatus.DEAD);
+					}
+				}
+			}
+			case CHANGED_DIMENSION -> {
+				// TODO special "changing dimensions" status?
+			}
+			case UNLOADED_TO_CHUNK, UNLOADED_WITH_PLAYER -> {
+				if (currentMinionStatus == MinionStatus.ALIVE) {
+					minionInstance.updateFrom(level, entity);
+					
+					minionInstance.setStatus(MinionStatus.UNLOADED);
+				}
+			}
+			case DISCARDED -> {
+				// Should probably assume it was discarded for a good reason
+			}
+		}
+		
+		assert minionData.minionGeneration() >= minionInstance.getMinionGeneration() : "isOutdatedMinion postcondition";
+		// Ensure minion generation is up-to-date
+		minionInstance.setMinionGeneration(minionData.minionGeneration());
 	}
 
+	/**
+	 * Handles removing dead minions and sending them to the ring
+	 * @param event
+	 */
+	public static void onEntityKilled(LivingDeathEvent event) {
+		final Entity entity = event.getEntity();
+		final Level level = entity.level();
+
+		if (level.isClientSide() || !isMinion(entity)) {
+			// Only run on the server
+			// Only run with valid minions
+			return;
+		}
+		
+		// Discard entity
+//		entity.discard();
+	}
+	
 	public static void onChunkUnload(ChunkEvent.Unload event) {
 		// Update minion data (e.g. mark minions that were in this chunk as unloaded)... probably
 		// Also, update minion last seen and minion NBT
