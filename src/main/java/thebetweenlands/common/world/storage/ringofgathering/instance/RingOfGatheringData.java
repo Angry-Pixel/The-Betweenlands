@@ -27,10 +27,6 @@ public class RingOfGatheringData implements INBTSerializable<CompoundTag> {
 	public final UUID playerUUID;
 	
 	/**
-	 * Is the owner currently logged in?
-	 */
-	private boolean ownerIsLoggedIn = false;
-	/**
 	 * The owner's player entity, if the owner is logged in
 	 */
 	private ServerPlayer player = null;
@@ -54,6 +50,49 @@ public class RingOfGatheringData implements INBTSerializable<CompoundTag> {
 		this.playerUUID = Objects.requireNonNull(playerUUID);
 	}
 
+	// #region server player
+	/**
+	 * {@return whether the owner is logged in}
+	 */
+	public boolean isOwnerLoggedIn() {
+		return this.player != null;
+	}
+
+	/**
+	 * Sets the server player that owns this data
+	 * @param player
+	 */
+	public void setOwnerPlayer(ServerPlayer player) {
+		this.player = Objects.requireNonNull(player);
+	}
+
+	/**
+	 * Gets the owner player entity
+	 * @return
+	 */
+	@Nullable
+	public ServerPlayer getOwnerPlayer() {
+		return player;
+	}
+
+	/**
+	 * Removes the owner player
+	 */
+	public void removeOwnerPlayer() {
+		this.player = null;
+	}
+	// #endregion
+
+	// #region is ring equipped
+	public boolean hasRingEquipped() {
+		return hasRingEquipped;
+	}
+
+	public void setHasRingEquipped(boolean hasRingEquipped) {
+		this.hasRingEquipped = hasRingEquipped;
+	}
+	// #endregion
+	
 	// #region adding new minions
 	@Nullable
 	public MinionHolder getMinionHolderOrNull(UUID minionUUID) {

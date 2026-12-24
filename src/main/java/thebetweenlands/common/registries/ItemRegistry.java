@@ -62,6 +62,7 @@ import thebetweenlands.common.item.armor.amphibious.UpgradeToggleItem;
 import thebetweenlands.common.item.armor.amphibious.UpgradeTriggerItem;
 import thebetweenlands.common.item.equipment.AmuletItem;
 import thebetweenlands.common.item.equipment.LurkerSkinPouchItem;
+import thebetweenlands.common.item.equipment.RingOfGatheringItem;
 import thebetweenlands.common.item.equipment.RingOfPowerItem;
 import thebetweenlands.common.item.equipment.RingOfRecruitmentItem;
 import thebetweenlands.common.item.equipment.RingOfSummoningItem;
@@ -537,7 +538,7 @@ public class ItemRegistry {
 	public static final DeferredItem<Item> RING_OF_RECRUITMENT = ITEMS.register("ring_of_recruitment", () -> new RingOfRecruitmentItem(new Item.Properties().stacksTo(1).durability(100).rarity(Rarity.EPIC).component(DataComponentRegistry.RING_ACTIVE, false)));
 	public static final DeferredItem<Item> RING_OF_SUMMONING = ITEMS.register("ring_of_summoning", () -> new RingOfSummoningItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).component(DataComponentRegistry.RING_ACTIVE, false)));
 	public static final DeferredItem<Item> RING_OF_DISPERSION = ITEMS.register("ring_of_dispersion", () -> new Item(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
-	public static final DeferredItem<Item> RING_OF_GATHERING = ITEMS.register("ring_of_gathering", () -> new Item(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
+	public static final DeferredItem<Item> RING_OF_GATHERING = ITEMS.register("ring_of_gathering", () -> new RingOfGatheringItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
 	public static final DeferredItem<Item> THEM_SCRAP = ITEMS.register("them_lore_scrap", () -> new LoreScrapItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
 	public static final DeferredItem<Item> MUTANTS_SCRAP = ITEMS.register("mutants_lore_scrap", () -> new LoreScrapItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
 	public static final DeferredItem<Item> SHADOWS_SCRAP = ITEMS.register("shadows_lore_scrap", () -> new LoreScrapItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));

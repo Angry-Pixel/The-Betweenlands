@@ -2,9 +2,9 @@ package thebetweenlands.common.handler;
 
 import java.util.Objects;
 
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Entity.RemovalReason;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
@@ -34,6 +34,10 @@ public class RingOfGatheringHandler {
 		NeoForge.EVENT_BUS.addListener(RingOfGatheringHandler::onPlayerSave);
 		
 		// Note: ChunkEvent.Load is called after that chunk's entities have been added to the world, so it's not super useful
+		
+		// Player login / logout events
+		NeoForge.EVENT_BUS.addListener(RingOfGatheringHandler::onPlayerJoin);
+		NeoForge.EVENT_BUS.addListener(RingOfGatheringHandler::onPlayerLeave);
 	}
 	
 	/**
@@ -66,6 +70,29 @@ public class RingOfGatheringHandler {
 	 */
 	private static boolean isOutdatedMinion(MinionHolder minionHolder, RingOfGatheringMinionData minionData) {
 		return minionData.minionGeneration() < minionHolder.getActiveInstance().getMinionGeneration();
+	}
+
+	/**
+	 * Gets the minion data associated with the {@code player}.
+	 * Returns {@code null} if there is no minion data associated with {@code player},
+	 * or if {@code player} is not a server player.
+	 * @param entity
+	 * @return
+	 * 
+	 * @ensures (\result != null) ==> (player instanceof ServerPlayer)
+	 */
+	public static RingOfGatheringData getPlayerData(Level level, Entity player) {
+		if (level.isClientSide() || !(player instanceof ServerPlayer)) {
+			// Only runs on the server
+			// Only runs when equipped by a player
+			return null;
+		}
+
+		// Get the player's Ring of Gathering data
+		RingOfGatheringStorageManager storageManager = RingOfGatheringStorageManager.getStorageManager(level);
+		RingOfGatheringData ownerData = storageManager.getOwnerData(player.getUUID());
+		
+		return ownerData;
 	}
 	
 	public static void onWorldSave(LevelEvent.Save event) {
@@ -283,7 +310,7 @@ public class RingOfGatheringHandler {
 		// Ensure minion generation is up-to-date
 		minionInstance.setMinionGeneration(minionData.minionGeneration());
 	}
-
+	
 	/**
 	 * Handles removing dead minions and sending them to the ring
 	 * @param event
@@ -316,5 +343,41 @@ public class RingOfGatheringHandler {
 	public static void onPlayerSave(PlayerEvent.SaveToFile event) {
 		// Save minion data to file
 		
+	}
+	
+	/**
+	 * Loads the player's recruitment data, and marks them as being logged in
+	 * @param event
+	 */
+	public static void onPlayerJoin(PlayerEvent.PlayerLoggedInEvent event) {
+		final Player player = event.getEntity();
+		final Level level = player.level();
+
+		// Get the player's Ring of Gathering data
+		RingOfGatheringData ownerData = getPlayerData(level, player);
+		
+		if (ownerData != null) {
+			assert player instanceof ServerPlayer : "getPlayerData() postcondition";
+			
+			// Set the owner player to the newly added player entity
+			ownerData.setOwnerPlayer((ServerPlayer) player);
+		}
+	}
+	
+	/**
+	 * Marks the player as being logged out, and removes the reference to the ServerPlayer from the data
+	 * @param event
+	 */
+	public static void onPlayerLeave(PlayerEvent.PlayerLoggedOutEvent event) {
+		final Player player = event.getEntity();
+		final Level level = player.level();
+
+		// Get the player's Ring of Gathering data
+		RingOfGatheringData ownerData = getPlayerData(level, player);
+		
+		if (ownerData != null) {
+			// Remove owner player
+			ownerData.removeOwnerPlayer();
+		}
 	}
 }
