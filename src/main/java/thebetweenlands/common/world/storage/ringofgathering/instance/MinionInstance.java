@@ -34,6 +34,11 @@ public class MinionInstance {
 	 * The minion's "generation".<br>
 	 * The generation is incremented every time the minion is recreated from NBT,
 	 * and can be used to identify and remove duplicate minions.
+	 * 
+	 * <p>
+	 * I'm not planning on adding integer overflow handling because there's no way one minion gets
+	 * resummoned more than 9 quintillion times
+	 * </p>
 	 */
 	private long minionGeneration;
 	

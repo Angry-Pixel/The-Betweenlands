@@ -12,6 +12,7 @@ import net.neoforged.neoforge.event.level.LevelEvent;
 import thebetweenlands.common.component.entity.RingOfGatheringMinionData;
 import thebetweenlands.common.registries.AttachmentRegistry;
 import thebetweenlands.common.world.storage.ringofgathering.RingOfGatheringStorageManager;
+import thebetweenlands.common.world.storage.ringofgathering.instance.RingOfGatheringData;
 
 public class RingOfGatheringHandler {
 
@@ -41,9 +42,10 @@ public class RingOfGatheringHandler {
 	 * 
 	 * @ensures \result ==> isValidMinion(entity)
 	 * @ensures \result ==> entity.hasData(AttachmentRegistry.RING_OF_GATHERING_MINION_DATA)
+	 * @ensures \result ==> entity.getData(AttachmentRegistry.RING_OF_GATHERING_MINION_DATA).isValid()
 	 */
 	public static boolean isMinion(Entity entity) {
-		return isValidMinion(entity) && entity.hasData(AttachmentRegistry.RING_OF_GATHERING_MINION_DATA);
+		return isValidMinion(entity) && entity.hasData(AttachmentRegistry.RING_OF_GATHERING_MINION_DATA) && entity.getData(AttachmentRegistry.RING_OF_GATHERING_MINION_DATA).isValid();
 	}
 	
 	
@@ -79,6 +81,11 @@ public class RingOfGatheringHandler {
 		}
 		
 		RingOfGatheringMinionData minionData = entity.getData(AttachmentRegistry.RING_OF_GATHERING_MINION_DATA);
+		
+		assert minionData.isValid() : "isMinion postcondition";
+		
+		RingOfGatheringStorageManager storageManager = RingOfGatheringStorageManager.getStorageManager(event.getLevel());
+		RingOfGatheringData ownerData = storageManager.getOwnerData(minionData.ownerUuid());
 		
 		if (event.loadedFromDisk()) {
 			// Only run when an entity is set to be loaded from file

@@ -10,7 +10,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.storage.DimensionDataStorage;
 import net.neoforged.neoforge.attachment.IAttachmentHolder;
+import thebetweenlands.common.component.entity.RingOfGatheringMinionData;
 import thebetweenlands.common.registries.AttachmentRegistry;
+import thebetweenlands.common.world.storage.ringofgathering.instance.MinionInstance;
 import thebetweenlands.common.world.storage.ringofgathering.instance.RingOfGatheringData;
 
 /**
@@ -147,4 +149,20 @@ public class RingOfGatheringStorageManager {
 		return storage.getUserData();
 	}
 	
+	/**
+	 * Gets the associated minion instance for a minion's data
+	 * @param minion
+	 * @return
+	 */
+	public MinionInstance getOrCreateMinionInstance(RingOfGatheringMinionData minion) {
+		if (!minion.isValid()) {
+			return null;
+		}
+		
+		RingOfGatheringData ownerData = this.getOwnerData(minion.ownerUuid());
+		
+		// TODO once adding / getting minions is set up
+		
+		return null;
+	}
 }
