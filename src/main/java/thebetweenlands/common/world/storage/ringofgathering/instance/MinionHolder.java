@@ -1,5 +1,6 @@
 package thebetweenlands.common.world.storage.ringofgathering.instance;
 
+import java.util.Objects;
 import java.util.UUID;
 
 import javax.annotation.Nonnull;
@@ -14,7 +15,7 @@ public class MinionHolder implements INBTSerializable<CompoundTag> {
 	/**
 	 * Minion UUID (which is not necessarily the same as the minion's entity UUID)
 	 */
-	private final UUID minionUuid;
+	private final UUID uuid;
 	
 	/**
 	 * Mutable unloaded instance data.
@@ -26,16 +27,54 @@ public class MinionHolder implements INBTSerializable<CompoundTag> {
 	 */
 	private MinionInstance loadedInstance = null;
 	
+	// #region constructors
 	public MinionHolder(UnloadedMinionData unloadedMinion) {
-		this.minionUuid       = unloadedMinion.getMinionUUID();
+		Objects.requireNonNull(unloadedMinion);
+		this.uuid       = Objects.requireNonNull(unloadedMinion.getMinionUUID());
 		this.unloadedInstance = unloadedMinion;
 	}
 	
+	private MinionHolder(
+			UUID uuid,
+			UnloadedMinionData savedData,
+			MinionInstance loadedInstance
+	) {
+		Objects.requireNonNull(uuid);
+		Objects.requireNonNull(savedData);
+		Objects.requireNonNull(loadedInstance);
+		this.uuid = uuid;
+		this.unloadedInstance = savedData;
+		this.loadedInstance = loadedInstance;
+	}
+
+	/**
+	 * Creates a new uninitialized minion holder with UUID {@code uuid}.
+	 * 
+	 * <p>Contains an uninitalized {@link UnloadedMinionData} and {@link MinionInstance}</p>
+	 * 
+	 * @param uuid
+	 * @return
+	 * @ensures \result != null
+	 * @ensures \result.getSavedData() != null && \result.getLoadedData() != null
+	 * @ensures !(\result.getSavedData().isInitialized())
+	 * @ensures !(\result.getLoadedData().isInitialized())
+	 */
+	@Nonnull
+	public static MinionHolder createUninitialized(UUID uuid) {
+		UnloadedMinionData savedData = UnloadedMinionData.createUninitialized(uuid);
+		MinionInstance loadedInstance = MinionInstance.createUninitialized(uuid);
+		
+		return new MinionHolder(uuid, savedData, loadedInstance);
+	}
+	// #endregion constructors
+	
 	// #region getters
+	@Nonnull
 	public UUID getUUID() {
-		return this.minionUuid;
+		return this.uuid;
 	}
 	
+	@Nonnull
 	public UnloadedMinionData getSavedData() {
 		return this.unloadedInstance;
 	}
@@ -43,6 +82,10 @@ public class MinionHolder implements INBTSerializable<CompoundTag> {
 	@Nullable
 	public MinionInstance getLoadedData() {
 		return this.loadedInstance;
+	}
+	
+	public boolean isInitialized() {
+		return false;
 	}
 	
 	/**

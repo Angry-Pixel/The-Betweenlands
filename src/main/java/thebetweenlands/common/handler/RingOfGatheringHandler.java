@@ -1,5 +1,6 @@
 package thebetweenlands.common.handler;
 
+import net.minecraft.server.packs.resources.ReloadableResourceManager;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.LevelAccessor;
@@ -12,6 +13,7 @@ import net.neoforged.neoforge.event.level.LevelEvent;
 import thebetweenlands.common.component.entity.RingOfGatheringMinionData;
 import thebetweenlands.common.registries.AttachmentRegistry;
 import thebetweenlands.common.world.storage.ringofgathering.RingOfGatheringStorageManager;
+import thebetweenlands.common.world.storage.ringofgathering.instance.MinionHolder;
 import thebetweenlands.common.world.storage.ringofgathering.instance.RingOfGatheringData;
 
 public class RingOfGatheringHandler {
@@ -67,6 +69,19 @@ public class RingOfGatheringHandler {
 		}
 		
 	}
+	
+	/**
+	 * 
+	 * @param minionHolder
+	 * @param entity
+	 * @requires minionHolder != null && entity != null
+	 * @requires !minionHolder.isInitialized()
+	 * @requires isMinion(entity)
+	 * @ensures  minionHolder.isInitialized()
+	 */
+	private static void initializeMinionData(MinionHolder minionHolder, Entity entity) {
+		
+	}
 
 	public static void onEntityLoad(EntityJoinLevelEvent event) {
 		if (event.getLevel().isClientSide()) {
@@ -85,7 +100,12 @@ public class RingOfGatheringHandler {
 		assert minionData.isValid() : "isMinion postcondition";
 		
 		RingOfGatheringStorageManager storageManager = RingOfGatheringStorageManager.getStorageManager(event.getLevel());
-		RingOfGatheringData ownerData = storageManager.getOwnerData(minionData.ownerUuid());
+		MinionHolder minionHolder = storageManager.getOrCreateMinionHolder(minionData);
+		
+		if (!minionHolder.isInitialized()) {
+			initializeMinionData(minionHolder, entity);
+		}
+		
 		
 		if (event.loadedFromDisk()) {
 			// Only run when an entity is set to be loaded from file

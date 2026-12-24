@@ -1,7 +1,9 @@
 package thebetweenlands.common.world.storage.ringofgathering.instance;
 
 import java.util.Optional;
+import java.util.UUID;
 
+import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
 import net.minecraft.core.Holder;
@@ -58,7 +60,45 @@ public class UnloadedMinionData extends AbstractMinionData implements INBTSerial
 	@Nullable
 	private ResourceKey<Level> dimensionKey = null;
 	// #endregion fields
-	
+
+	// #region constructors
+	public UnloadedMinionData() {
+		super();
+		// Everything is the default
+	}
+
+	/**
+	 * Creates a new {@link MinionStatus#UNINITALIZED uninitialized} minion entry.
+	 * @param uuid
+	 * @param sig
+	 */
+	private UnloadedMinionData(UUID uuid, Void sig) {
+		super();
+		this.status = MinionStatus.UNINITALIZED;
+		this.uuid   = uuid;
+		this.generation = 0;
+
+		this.entityTypeId  = null;
+		this.entityTypeKey = null;
+		this.entityNBT     = null;
+
+		this.dimensionId  = null;
+		this.dimensionKey = null;
+		this.chunkPos     = null;
+	}
+
+	/**
+	 * Creates a new {@link MinionStatus#UNINITALIZED uninitialized} minion data holder.
+	 * @param uuid
+	 * @return
+	 * @ensures \result != null
+	 * @ensures !(\result.isInitialized())
+	 */
+	@Nonnull
+	public static UnloadedMinionData createUninitialized(UUID uuid) {
+		return new UnloadedMinionData(uuid, null);
+	}
+	// #endregion constructors
 	
 	/**
 	 * Updates serialized data from loaded data
@@ -138,6 +178,7 @@ public class UnloadedMinionData extends AbstractMinionData implements INBTSerial
 	 */
 	public void reparseKeys(Provider provider) {
 		// TODO call this upon data reload
+		// TODO AddReloadListenerEvent doesn't include the MinecraftServer instance
 		// Parse the dimension and entity type
 		this.entityTypeKey = getKey(provider, Registries.ENTITY_TYPE, this.entityTypeId);
 		this.dimensionKey  = getKey(provider, Registries.DIMENSION,   this.dimensionId);

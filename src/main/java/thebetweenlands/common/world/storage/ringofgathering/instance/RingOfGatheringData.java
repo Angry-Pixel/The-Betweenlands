@@ -6,7 +6,6 @@ import java.util.UUID;
 import javax.annotation.Nonnull;
 
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
-import it.unimi.dsi.fastutil.objects.Object2ObjectSortedMap;
 import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -53,7 +52,19 @@ public class RingOfGatheringData implements INBTSerializable<CompoundTag> {
 	public RingOfGatheringData(UUID playerUUID) {
 		this.playerUUID = Objects.requireNonNull(playerUUID);
 	}
+
+	// #region adding new minions
+	public MinionHolder getMinionHolderOrNull(UUID minionUUID) {
+		return this.minionData.get(minionUUID);
+	}
 	
+	public void setMinionHolder(UUID minionUUID, MinionHolder minionHolder) {
+		this.minionData.put(minionUUID, minionHolder);
+	}
+	// #endregion adding new minions
+	
+	
+	// #region serialization
 	@Override
 	@Nonnull
 	public CompoundTag serializeNBT(Provider provider) {
@@ -141,5 +152,6 @@ public class RingOfGatheringData implements INBTSerializable<CompoundTag> {
 		
 		return MinionHolder.deserializeFromData(provider, nbt);
 	}
+	// #endregion serialization
 	
 }

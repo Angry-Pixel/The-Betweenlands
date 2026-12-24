@@ -3,7 +3,6 @@ package thebetweenlands.common.world.storage.ringofgathering.instance;
 import java.util.UUID;
 
 import javax.annotation.Nonnull;
-import javax.annotation.Nullable;
 
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup.Provider;
@@ -54,11 +53,12 @@ public class MinionInstance extends AbstractMinionData {
 	private boolean requiresRecheck = false;
 	// #endregion dirtiness fields
 
+	// #region constructors
 	/**
 	 * Creates a new {@link MinionStatus#UNINITALIZED uninitialized} minion instance.
 	 * @param uuid
 	 */
-	public MinionInstance(UUID uuid) {
+	private MinionInstance(UUID uuid) {
 		this.status     = MinionStatus.UNINITALIZED;
 		this.uuid       = uuid;
 		this.generation = 0;
@@ -95,6 +95,19 @@ public class MinionInstance extends AbstractMinionData {
 		this.dimensionKey = unloadedData.getDimensionKey();
 		this.chunkPos     = unloadedData.getChunkPos();
 	}
+
+	/**
+	 * Creates a new {@link MinionStatus#UNINITALIZED uninitialized} minion instance.
+	 * @param uuid
+	 * @return
+	 * @ensures \result != null
+	 * @ensures !(\result.isInitialized())
+	 */
+	@Nonnull
+	public static MinionInstance createUninitialized(UUID uuid) {
+		return new MinionInstance(uuid);
+	}
+	// #endregion constructors
 	
 	
 	// #region update from entity

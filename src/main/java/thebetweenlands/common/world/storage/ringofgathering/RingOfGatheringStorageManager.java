@@ -154,7 +154,7 @@ public class RingOfGatheringStorageManager {
 	 * Gets the associated minion holder for a minion's data.
 	 * If {@link RingOfGatheringMinionData#ownerUuid() the owner} has no minion with the
 	 * specified {@link RingOfGatheringMinionData#minionUuid() minion uuid}, then a new
-	 * blank minion holder is created.
+	 * uninitialized minion holder is created and added to the owner.
 	 * @param minion
 	 * @return
 	 */
@@ -162,12 +162,21 @@ public class RingOfGatheringStorageManager {
 		if (!minion.isValid()) {
 			return null;
 		}
+
+		final UUID minionUUID = minion.minionUuid();
+		final UUID ownerUuid = minion.ownerUuid();
 		
-		RingOfGatheringData ownerData = this.getOwnerData(minion.ownerUuid());
+		RingOfGatheringData ownerData = this.getOwnerData(ownerUuid);
 		
-		// TODO once adding / getting minions is set up
+		MinionHolder minionHolder = ownerData.getMinionHolderOrNull(minionUUID);
 		
-		return null;
+		if (minionHolder == null) {
+			// Create a new uninitialized minion holder
+			minionHolder = MinionHolder.createUninitialized(minionUUID);
+			ownerData.setMinionHolder(minionUUID, minionHolder);
+		}
+		
+		return minionHolder;
 	}
 	
 	/**
