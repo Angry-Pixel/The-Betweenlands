@@ -12,6 +12,7 @@ import net.minecraft.world.level.LevelAccessor;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import thebetweenlands.api.storage.IOfflinePlayerDataManager;
 import thebetweenlands.common.TheBetweenlands;
 import thebetweenlands.common.component.level.BetweenlandsServer;
@@ -55,9 +56,13 @@ public class OfflinePlayerDataHandler {
 		NeoForge.EVENT_BUS.addListener(OfflinePlayerDataHandler::onPlayerJoin);
 		NeoForge.EVENT_BUS.addListener(OfflinePlayerDataHandler::onPlayerLeave);
 
+		// Save / load events
 		NeoForge.EVENT_BUS.addListener(OfflinePlayerDataHandler::onPlayerSave);
 		NeoForge.EVENT_BUS.addListener(OfflinePlayerDataHandler::onPlayerLoad);
 		NeoForge.EVENT_BUS.addListener(OfflinePlayerDataHandler::onWorldSave);
+
+		// Cache update
+		NeoForge.EVENT_BUS.addListener(OfflinePlayerDataHandler::onServerTick);
 	}
 
 	/**
@@ -175,5 +180,15 @@ public class OfflinePlayerDataHandler {
 		
 		// Save all dirty offline player data
 		handler.saveAllOfflinePlayerData(true);
+	}
+
+	private static void onServerTick(ServerTickEvent.Post event) {
+		// Get the Offline Player Data handler for this server
+		IOfflinePlayerDataManager handler = getHandler(event.getServer());
+
+		if (handler != null) {
+			// Update cache
+			handler.updateCache();
+		}
 	}
 }

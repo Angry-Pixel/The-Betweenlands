@@ -53,7 +53,7 @@ public class OfflinePlayerManagerImpl implements IOfflinePlayerDataManager {
 		}
 
 		protected boolean isExpired() {
-			return System.currentTimeMillis() - this.timestamp > 30000;
+			return !this.persistent && System.currentTimeMillis() - this.timestamp > 30000;
 		}
 
 		protected boolean isDirty() {
@@ -150,8 +150,20 @@ public class OfflinePlayerManagerImpl implements IOfflinePlayerDataManager {
 	
 	@Override
 	public void updateCache() {
-		// TODO Auto-generated method stub
-		
+		var iterator = this.offlinePlayerDataCache.object2ObjectEntrySet().fastIterator();
+		while (iterator.hasNext()) {
+			var entry = iterator.next();
+			final UUID uuid = entry.getKey();
+			final OfflinePlayerData data = entry.getValue();
+
+			if (data.isExpired()) {
+				if (data.isDirty()) {
+					this.saveOfflinePlayerData(uuid, data, true);
+				}
+
+				iterator.remove();
+			}
+		}
 	}
 	
 	@Override
@@ -221,16 +233,8 @@ public class OfflinePlayerManagerImpl implements IOfflinePlayerDataManager {
 			saveTask.run();
 		}
 	}
-	
-	@Override
-	public void saveOfflinePlayerData(UUID playerUuid, boolean withIOWorker) {
-		// Get an existing player data instance
-		OfflinePlayerData data = this.offlinePlayerDataCache.get(playerUuid);
-		
-		if (data == null) {
-			return; // Nothing to save
-		}
-		
+
+	private void saveOfflinePlayerData(UUID playerUuid, OfflinePlayerData data, boolean withIOWorker) {
 		// This method ignores isDirty()
 		
 		// Get a safe copy of the data
@@ -249,6 +253,20 @@ public class OfflinePlayerManagerImpl implements IOfflinePlayerDataManager {
 		if (Objects.equals(this.localPlayerUuid, playerUuid)) {
 			runSaveTask(new SaveNbtTask(playerUuid, parentDir, "local", nbt), withIOWorker);
 		}
+	}
+	
+	@Override
+	public void saveOfflinePlayerData(UUID playerUuid, boolean withIOWorker) {
+		// Get an existing player data instance
+		OfflinePlayerData data = this.offlinePlayerDataCache.get(playerUuid);
+		
+		if (data == null) {
+			return; // Nothing to save
+		}
+		
+		// This method ignores isDirty()
+
+		this.saveOfflinePlayerData(playerUuid, data, withIOWorker);
 	}
 
 	@Override
@@ -383,177 +401,4 @@ public class OfflinePlayerManagerImpl implements IOfflinePlayerDataManager {
 			}
 		}
 	}
-
-//	@Override
-//	public void updateCache() {
-//		Iterator<Entry<UUID, OfflinePlayerData>> playerDataIT = this.offlinePlayerDataCache.entrySet().iterator();
-//		while (playerDataIT.hasNext()) {
-//			Entry<UUID, OfflinePlayerData> entry = playerDataIT.next();
-//
-//			OfflinePlayerData data = entry.getValue();
-//
-//			if (data.isExpired()) {
-//				if (data.isDirty()) {
-//					this.saveOfflinePlayerDataSafely(entry.getKey(), data.getData());
-//				}
-//
-//				playerDataIT.remove();
-//			}
-//		}
-//	}
-//
-//	@Nullable
-//	@Override
-//	public CompoundTag getOfflinePlayerData(UUID playerUuid) {
-//		OfflinePlayerData data = this.offlinePlayerDataCache.get(playerUuid);
-//		if (data != null) {
-//			data.refreshUseTimestamp();
-//			return data.nbt;
-//		}
-//
-//		CompoundTag nbt = this.loadOfflinePlayerDataSafely(playerUuid);
-//		if (nbt != null) {
-//			data = new OfflinePlayerData();
-//			data.setData(nbt);
-//			this.offlinePlayerDataCache.put(playerUuid, data);
-//			return nbt;
-//		}
-//
-//		return null;
-//	}
-//
-//	private File getOfflinePlayerDataFolder(ServerLevel level) {
-//		File file = new File(level.getServer().getWorldPath(LevelResource.PLAYER_DATA_DIR).toFile(), "offline_player_data");
-//		file.mkdirs();
-//		return file;
-//	}
-//
-//	@Nullable
-//	private CompoundTag loadOfflinePlayerDataSafely(UUID playerUuid) {
-//		try {
-//			return this.loadOfflinePlayerData(playerUuid);
-//		} catch (IOException ex) {
-//			TheBetweenlands.LOGGER.error("Failed loading offline player data for UUID {}", playerUuid, ex);
-//		}
-//		return null;
-//	}
-//
-//	@Nullable
-//	private CompoundTag loadOfflinePlayerData(UUID playerUuid) throws IOException {
-//		String fileName = playerUuid.toString();
-//
-//		File file = new File(this.getOfflinePlayerDataFolder(this.level), fileName + ".dat");
-//
-//		if (file.exists()) {
-//			return NbtIo.readCompressed(new FileInputStream(file), NbtAccounter.unlimitedHeap());
-//		}
-//
-//		return null;
-//	}
-//
-//	@Override
-//	public void setOfflinePlayerData(UUID playerUuid, CompoundTag nbt) {
-//		OfflinePlayerData data = this.offlinePlayerDataCache.get(playerUuid);
-//		if (data != null) {
-//			data.setData(nbt);
-//		} else {
-//			data = new OfflinePlayerData();
-//			data.setData(nbt);
-//			this.offlinePlayerDataCache.put(playerUuid, data);
-//		}
-//	}
-//
-//	private boolean saveOfflinePlayerDataSafely(UUID playerUuid, CompoundTag nbt) {
-//		try {
-//			this.saveOfflinePlayerData(playerUuid, nbt);
-//			return true;
-//		} catch (IOException ex) {
-//			TheBetweenlands.LOGGER.error("Failed saving offline player data for UUID {}", playerUuid, ex);
-//		}
-//		return false;
-//	}
-//
-//	private void saveOfflinePlayerData(UUID playerUuid, CompoundTag nbt) throws IOException {
-//		String fileName = playerUuid.toString();
-//
-//		File folder = this.getOfflinePlayerDataFolder(this.level);
-//
-//		File tempFile = new File(folder, fileName + ".dat.tmp");
-//		File currentFile = new File(folder, fileName + ".dat");
-//
-//		NbtIo.writeCompressed(nbt, new FileOutputStream(tempFile));
-//
-//		if (currentFile.exists()) {
-//			currentFile.delete();
-//		}
-//
-//		if (!tempFile.renameTo(currentFile)) {
-//			throw new IOException(String.format("Failed renaming %s to %s", tempFile, currentFile));
-//		}
-//	}
-//	
-//	@Override
-//	public void setPersistent(UUID playerUuid, boolean persistent) {
-//		OfflinePlayerData data = this.offlinePlayerDataCache.get(playerUuid);
-//	}
-//
-//	@Override
-//	public void saveOfflinePlayerData(UUID playerUuid) {
-//		// TODO Auto-generated method stub
-//		
-//	}
-//
-//	@Override
-//	public void saveAllOfflinePlayerData() {
-//		for (Entry<UUID, OfflinePlayerData> entry : this.offlinePlayerDataCache.entrySet()) {
-//			if (entry.getValue().isDirty()) {
-//				this.saveOfflinePlayerDataSafely(entry.getKey(), entry.getValue().getData());
-//			}
-//		}
-//	}
-//
-//	@Nullable
-//	private static OfflinePlayerManagerImpl handler = null;
-//
-//	@Nullable
-//	private static ServerLevel getMainWorld(LevelAccessor level) {
-//		if (level instanceof ServerLevel server && level == server.getLevel()) {
-//			return server;
-//		}
-//		return null;
-//	}
-//
-//	//TODO hook up events to game bus
-//	public static void onWorldLoad(LevelEvent.Load event) {
-//		ServerLevel level = getMainWorld(event.getLevel());
-//		if (level != null) {
-//			if (handler != null) {
-//				handler.saveAllOfflinePlayerData();
-//			}
-//			handler = new OfflinePlayerManagerImpl(level);
-//		}
-//	}
-//
-//	public static void onWorldUnload(LevelEvent.Unload event) {
-//		ServerLevel world = getMainWorld(event.getLevel());
-//		if (world != null) {
-//			if (handler != null) {
-//				handler.saveAllOfflinePlayerData();
-//			}
-//			handler = null;
-//		}
-//	}
-//
-//	public static void onWorldSave(LevelEvent.Save event) {
-//		ServerLevel world = getMainWorld(event.getLevel());
-//		if (world != null && handler != null) {
-//			handler.saveAllOfflinePlayerData();
-//		}
-//	}
-//
-//	public static void onServerTick(ServerTickEvent.Post event) {
-//		if (handler != null) {
-//			handler.updateCache();
-//		}
-//	}
 }
