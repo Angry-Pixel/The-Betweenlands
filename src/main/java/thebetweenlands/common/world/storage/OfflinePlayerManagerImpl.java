@@ -20,10 +20,11 @@ import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
-import thebetweenlands.api.storage.IOfflinePlayerDataHandler;
+import thebetweenlands.api.storage.IOfflinePlayerDataManager;
 import thebetweenlands.common.TheBetweenlands;
+import thebetweenlands.common.component.level.BetweenlandsServer;
 
-public class OfflinePlayerHandlerImpl implements IOfflinePlayerDataHandler {
+public class OfflinePlayerManagerImpl implements IOfflinePlayerDataManager {
 	private static class OfflinePlayerData {
 		private CompoundTag nbt;
 		private boolean dirty;
@@ -60,7 +61,7 @@ public class OfflinePlayerHandlerImpl implements IOfflinePlayerDataHandler {
 
 	private final ServerLevel level;
 
-	public OfflinePlayerHandlerImpl(ServerLevel level) {
+	public OfflinePlayerManagerImpl(ServerLevel level) {
 		this.level = level;
 	}
 
@@ -173,6 +174,12 @@ public class OfflinePlayerHandlerImpl implements IOfflinePlayerDataHandler {
 	}
 
 	@Override
+	public void saveOfflinePlayerData(UUID playerUuid) {
+		// TODO Auto-generated method stub
+		
+	}
+
+	@Override
 	public void saveAllOfflinePlayerData() {
 		for (Entry<UUID, OfflinePlayerData> entry : this.offlinePlayerDataCache.entrySet()) {
 			if (entry.getValue().isDirty()) {
@@ -182,12 +189,7 @@ public class OfflinePlayerHandlerImpl implements IOfflinePlayerDataHandler {
 	}
 
 	@Nullable
-	private static OfflinePlayerHandlerImpl handler = null;
-
-	@Nullable
-	public static IOfflinePlayerDataHandler getHandler() {
-		return handler;
-	}
+	private static OfflinePlayerManagerImpl handler = null;
 
 	@Nullable
 	private static ServerLevel getMainWorld(LevelAccessor level) {
@@ -204,7 +206,7 @@ public class OfflinePlayerHandlerImpl implements IOfflinePlayerDataHandler {
 			if (handler != null) {
 				handler.saveAllOfflinePlayerData();
 			}
-			handler = new OfflinePlayerHandlerImpl(level);
+			handler = new OfflinePlayerManagerImpl(level);
 		}
 	}
 
