@@ -1,6 +1,7 @@
 package thebetweenlands.common;
 
 import java.util.Locale;
+import java.util.UUID;
 
 import javax.annotation.Nullable;
 
@@ -15,6 +16,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.RunningOnDifferentThreadException;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
@@ -157,6 +159,23 @@ public class TheBetweenlands {
 		return ResourceLocation.fromNamespaceAndPath(ID, name.toLowerCase(Locale.ROOT));
 	}
 
+	/**
+	 * Returns whether a server player is the local (i.e. host) player in a singleplayer/open-to-lan world.
+	 * This method should be called from the logical server side.
+	 * <p>The host player of a singleplayer world is the player whose data gets stored in level.dat</p>
+	 * @param player
+	 * @return
+	 */
+	public static boolean isLocalPlayer(ServerPlayer player) {
+		if (FMLEnvironment.dist.isClient()) {
+			// Client
+			return BetweenlandsClient.isLocalPlayer(player);
+		} else {
+			// Dedicated Server
+			return false;
+		}
+	}
+	
 	@Nullable
 	public static Level getLevelWorkaround(ResourceKey<Level> dimension) {
 		MinecraftServer server = ServerLifecycleHooks.getCurrentServer();

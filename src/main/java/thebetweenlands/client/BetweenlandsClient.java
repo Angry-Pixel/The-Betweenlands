@@ -1,13 +1,19 @@
 package thebetweenlands.client;
 
+import java.util.UUID;
+
+import javax.annotation.Nullable;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleProvider;
 import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -18,8 +24,6 @@ import thebetweenlands.client.particle.ParticleFactory;
 import thebetweenlands.client.particle.VanillaParticleFactory;
 import thebetweenlands.common.entity.GalleryFrame;
 import thebetweenlands.common.entity.rowboat.WeedwoodRowboat;
-
-import javax.annotation.Nullable;
 
 @SuppressWarnings("resource")
 public class BetweenlandsClient {
@@ -94,5 +98,16 @@ public class BetweenlandsClient {
 		if (particle != null) {
 			Minecraft.getInstance().particleEngine.add(particle);
 		}
+	}
+
+	public static boolean isLocalPlayer(ServerPlayer player) {
+		Minecraft mc = Minecraft.getInstance();
+		
+		if (mc.hasSingleplayerServer()) {
+			IntegratedServer server = mc.getSingleplayerServer();
+			return server.isSingleplayerOwner(player.getGameProfile());
+		}
+		
+		return false;
 	}
 }
