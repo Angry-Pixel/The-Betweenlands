@@ -8,7 +8,7 @@ import net.minecraft.world.level.LevelAccessor;
 import net.neoforged.neoforge.attachment.IAttachmentHolder;
 import thebetweenlands.api.storage.IOfflinePlayerDataManager;
 import thebetweenlands.common.registries.AttachmentRegistry;
-import thebetweenlands.common.world.storage.offlinedata.OfflinePlayerManagerImpl;
+import thebetweenlands.common.world.storage.offline.OfflinePlayerManagerImpl;
 
 /**
  * Attached to the primary level of a {@link MinecraftServer} instance.

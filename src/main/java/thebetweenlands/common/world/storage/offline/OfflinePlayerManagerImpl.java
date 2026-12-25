@@ -1,4 +1,4 @@
-package thebetweenlands.common.world.storage.offlinedata;
+package thebetweenlands.common.world.storage.offline;
 
 import java.io.File;
 import java.io.IOException;
