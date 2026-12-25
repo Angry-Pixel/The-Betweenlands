@@ -21,6 +21,7 @@ import thebetweenlands.common.handler.EnvironmentEventHandler;
 import thebetweenlands.common.handler.FoodSicknessHandler;
 import thebetweenlands.common.handler.ItemEquipmentHandler;
 import thebetweenlands.common.handler.MagicItemMagnetHandler;
+import thebetweenlands.common.handler.OfflinePlayerDataHandler;
 import thebetweenlands.common.handler.PlayerDecayHandler;
 import thebetweenlands.common.handler.PlayerGunkHandler;
 import thebetweenlands.common.handler.RingOfGatheringHandler;
@@ -50,6 +51,7 @@ public class CommonEvents {
 		WorldEventHandler.init();
 		PlayerGunkHandler.init();
 		RingOfGatheringHandler.init();
+		OfflinePlayerDataHandler.init();
 		NeoForge.EVENT_BUS.register(WorldSpawnerEventHandler.class);
 		NeoForge.EVENT_BUS.addListener(CommonEvents::syncAspects);
 		NeoForge.EVENT_BUS.addListener(CommonEvents::tickSwarm);
