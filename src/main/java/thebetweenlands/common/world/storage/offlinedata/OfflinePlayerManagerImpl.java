@@ -2,7 +2,8 @@ package thebetweenlands.common.world.storage.offlinedata;
 
 import java.io.File;
 import java.io.IOException;
-import java.util.Map;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -17,6 +18,7 @@ import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.storage.LevelResource;
+import net.neoforged.neoforge.common.IOUtilities;
 import thebetweenlands.api.storage.IOfflinePlayerDataManager;
 import thebetweenlands.common.TheBetweenlands;
 
@@ -70,7 +72,7 @@ public class OfflinePlayerManagerImpl implements IOfflinePlayerDataManager {
 	// The minecraft server we're attached to
 	private final MinecraftServer server;
 	// The offline player data cache
-	private final Map<UUID, OfflinePlayerData> offlinePlayerDataCache;
+	private final Object2ObjectOpenHashMap<UUID, OfflinePlayerData> offlinePlayerDataCache;
 
 	// The UUID of the singleplayer host player
 	@Nullable
@@ -84,9 +86,7 @@ public class OfflinePlayerManagerImpl implements IOfflinePlayerDataManager {
 
 	// #region I/O operations
 	private static File getOfflinePlayerDataFolder(MinecraftServer server) {
-		File file = new File(server.getWorldPath(LevelResource.PLAYER_DATA_DIR).toFile(), "offline_player_data");
-		file.mkdirs();
-		return file;
+		return new File(server.getWorldPath(LevelResource.PLAYER_DATA_DIR).toFile(), "offline_player_data");
 	}
 
 	@Nullable
@@ -112,6 +112,7 @@ public class OfflinePlayerManagerImpl implements IOfflinePlayerDataManager {
 	@Nullable
 	private CompoundTag readOfflinePlayerData(String fileName) throws IOException {
 		File playerDataDir = getOfflinePlayerDataFolder(this.server);
+		playerDataDir.mkdirs();
 		
 		File file = new File(playerDataDir, fileName + ".dat");
 		
@@ -213,6 +214,14 @@ public class OfflinePlayerManagerImpl implements IOfflinePlayerDataManager {
 		data.refreshUseTimestamp();
 	}
 
+	private static void runSaveTask(Runnable saveTask, boolean withIOWorker) {
+		if (withIOWorker) {
+			IOUtilities.withIOWorker(saveTask);
+		} else {
+			saveTask.run();
+		}
+	}
+	
 	@Override
 	public void saveOfflinePlayerData(UUID playerUuid, boolean withIOWorker) {
 		// Get an existing player data instance
@@ -227,14 +236,71 @@ public class OfflinePlayerManagerImpl implements IOfflinePlayerDataManager {
 		// Get a safe copy of the data
 		CompoundTag nbt = data.getSavedData();
 		
+		// Reset dirty because we are going to write a safe copy of the data now
+		data.resetDirty();
 		
+		// Get parent dir
+		File parentDir = getOfflinePlayerDataFolder(this.server);
 		
+		// Save to normal offline data location
+		runSaveTask(new SaveNbtTask(playerUuid, parentDir, playerUuid.toString(), nbt), withIOWorker);
+		
+		// If it's the local player, also save to local.dat
+		if (Objects.equals(this.localPlayerUuid, playerUuid)) {
+			runSaveTask(new SaveNbtTask(playerUuid, parentDir, "local", nbt), withIOWorker);
+		}
 	}
 
 	@Override
 	public void saveAllOfflinePlayerData(boolean withIOWorker) {
-		// TODO Auto-generated method stub
+		// This method does not ignore isDirty()
 		
+		final Object2ObjectOpenHashMap<UUID, OfflinePlayerData> offlinePlayerDataCache = this.offlinePlayerDataCache;
+		
+		if (offlinePlayerDataCache.isEmpty()) {
+			return;
+		}
+
+		final UUID localUuid = this.localPlayerUuid;
+		
+		final int maxSize = offlinePlayerDataCache.size();
+
+		List<UUID> uuidList = new ArrayList<>(maxSize);
+		List<CompoundTag> dataList = new ArrayList<>(maxSize);
+
+		var iterator = offlinePlayerDataCache.object2ObjectEntrySet().fastIterator();
+		
+		while (iterator.hasNext()) {
+			var entry = iterator.next();
+			final UUID uuid = entry.getKey();
+			final OfflinePlayerData data = entry.getValue();
+			
+			if (data.isDirty()) {
+				// Add to list
+				uuidList.add(uuid);
+				dataList.add(data.getSavedData());
+				
+				// Reset dirty because we are going to write a safe copy of the data now
+				data.resetDirty();
+			}
+		}
+		
+		assert uuidList.size() == dataList.size();
+
+		if (uuidList.isEmpty()) {
+			// There was nothing dirty to write
+			return;
+		}
+		
+		// Get parent dir
+		File parentDir = getOfflinePlayerDataFolder(this.server);
+
+		// Get data for save task
+		final UUID[] uuids = uuidList.toArray(UUID[]::new);
+		final CompoundTag[] data = dataList.toArray(CompoundTag[]::new);
+		
+		// Save the data to files
+		runSaveTask(new SaveAllNbtTask(localUuid, parentDir, uuids, data), withIOWorker);
 	}
 
 	@Override
@@ -245,6 +311,77 @@ public class OfflinePlayerManagerImpl implements IOfflinePlayerDataManager {
 		// TODO if the local player uuid changed, and the new local player has loaded data, then refresh from local.dat
 //		// Get the local player data if it is loaded
 //		OfflinePlayerData data = this.offlinePlayerDataCache.get(playerUuid);
+	}
+	
+	// Task to save the nbt for exactly one player
+	private static record SaveNbtTask(UUID uuid, File parentDir, String fileName, CompoundTag nbt) implements Runnable {
+
+		@Override
+		public void run() {
+			final File parentDir  = this.parentDir; 
+			final String fileName = this.fileName;
+			final CompoundTag nbt = this.nbt;
+
+			// Create parent directories if they don't already exist
+			parentDir.mkdirs();
+			
+			// The file we'll be writing to
+			File file = new File(parentDir, fileName + ".dat");
+
+			try {
+				// Write our NBT to storage
+				IOUtilities.writeNbtCompressed(nbt, file.toPath());
+			} catch (IOException ioexception) {
+				TheBetweenlands.LOGGER.error("Failed saving offline player data for UUID {} to {}", this.uuid, file, ioexception);
+			}
+		}
+	}
+
+	// Task to save the nbt for multiple files
+	private static record SaveAllNbtTask(@Nullable UUID localUuid, File parentDir, UUID[] uuids, CompoundTag[] data) implements Runnable {
+
+		public SaveAllNbtTask {
+			assert uuids.length == data.length;
+		}
+		
+		private static void saveTo(final File parentDir, final UUID uuid, final CompoundTag nbt, final String fileName) {
+			// The file we'll be writing to
+			File file = new File(parentDir, fileName + ".dat");
+
+			try {
+				// Write our NBT to storage
+				IOUtilities.writeNbtCompressed(nbt, file.toPath());
+			} catch (IOException ioexception) {
+				TheBetweenlands.LOGGER.error("Failed saving offline player data for UUID {} to {}", uuid, file, ioexception);
+			}
+		}
+		
+		@Override
+		public void run() { 
+			final UUID localUuid     = this.localUuid;
+			final File parentDir     = this.parentDir;
+			final UUID[] uuids       = this.uuids;
+			final CompoundTag[] data = this.data;
+			
+			// Create parent directories if they don't already exist
+			parentDir.mkdirs();
+
+			assert uuids.length == data.length;
+			
+			final int length = uuids.length;
+			
+			for (int i = 0; i < length; ++i) {
+				final UUID uuid = uuids[i];
+				final CompoundTag nbt = data[i];
+				final String fileName = uuid.toString();
+				
+				saveTo(parentDir, uuid, nbt, fileName);
+				
+				if (Objects.equals(localUuid, uuid)) {
+					saveTo(parentDir, uuid, nbt, "local");
+				}
+			}
+		}
 	}
 
 //	@Override
