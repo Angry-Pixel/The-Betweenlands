@@ -95,31 +95,31 @@ public class OfflinePlayerManagerImpl implements IOfflinePlayerDataManager {
 			// Check if this is the local player (i.e. the singleplayer host)
 			if (Objects.equals(playerUuid, this.localPlayerUuid)) {
 				// Read the local player data from local.dat, if it exists
-				CompoundTag tag = this.readOfflinePlayerData("local");
-				if (tag != null) {
-					return Optional.of(tag);
+				Optional<CompoundTag> tag = this.readOfflinePlayerData("local");
+				if (tag.isPresent()) {
+					return tag;
 				}
 			}
 			
 			// Read the player's offline data from <uuid>.dat
-			return Optional.of(this.readOfflinePlayerData(playerUuid.toString()));
+			return this.readOfflinePlayerData(playerUuid.toString());
 		} catch (IOException ex) {
 			TheBetweenlands.LOGGER.error("Failed loading offline player data for UUID {}", playerUuid, ex);
-			return Optional.empty();
+			return null;
 		}
 	}
 
 	@Nullable
-	private CompoundTag readOfflinePlayerData(String fileName) throws IOException {
+	private Optional<CompoundTag> readOfflinePlayerData(String fileName) throws IOException {
 		File playerDataDir = getOfflinePlayerDataFolder(this.server);
 		playerDataDir.mkdirs();
 		
 		File file = new File(playerDataDir, fileName + ".dat");
 		
 		if (file.exists()) {
-			return NbtIo.readCompressed(file.toPath(), NbtAccounter.unlimitedHeap());
+			return Optional.ofNullable(NbtIo.readCompressed(file.toPath(), NbtAccounter.unlimitedHeap()));
 		} else {
-			return null;
+			return Optional.empty();
 		}
 	}
 	// #endregion
@@ -140,8 +140,8 @@ public class OfflinePlayerManagerImpl implements IOfflinePlayerDataManager {
 		// Read data from a file
 		Optional<CompoundTag> tag = this.readOfflinePlayerDataSafely(playerUuid);
 		
-		if (tag.isPresent()) {
-			data.setData(tag.get());
+		if (tag != null) {
+			data.setData(tag.orElse(null));
 			// Not dirty because this data is up-to-date with what we read from the file
 		}
 		
@@ -215,9 +215,9 @@ public class OfflinePlayerManagerImpl implements IOfflinePlayerDataManager {
 		OfflinePlayerData data = this.offlinePlayerDataCache.computeIfAbsent(playerUuid, OfflinePlayerData.FACTORY);
 		
 		Optional<CompoundTag> tag = this.readOfflinePlayerDataSafely(playerUuid);
-		
-		if (tag.isPresent()) {
-			data.setData(tag.get());
+
+		if (tag != null) {
+			data.setData(tag.orElse(null));
 			data.resetDirty();
 			// No resetDirty() because this data is up-to-date with what we read from the file
 		}
