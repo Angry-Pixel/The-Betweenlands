@@ -17,6 +17,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.RunningOnDifferentThreadException;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
@@ -166,7 +167,7 @@ public class TheBetweenlands {
 	 * @param player
 	 * @return
 	 */
-	public static boolean isLocalPlayer(ServerPlayer player) {
+	public static boolean isLocalPlayer(Player player) {
 		if (FMLEnvironment.dist.isClient()) {
 			// Client
 			return BetweenlandsClient.isLocalPlayer(player);

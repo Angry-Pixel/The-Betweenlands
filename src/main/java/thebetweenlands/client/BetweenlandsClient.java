@@ -1,7 +1,5 @@
 package thebetweenlands.client;
 
-import java.util.UUID;
-
 import javax.annotation.Nullable;
 
 import net.minecraft.client.Minecraft;
@@ -13,7 +11,6 @@ import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -100,7 +97,7 @@ public class BetweenlandsClient {
 		}
 	}
 
-	public static boolean isLocalPlayer(ServerPlayer player) {
+	public static boolean isLocalPlayer(Player player) {
 		Minecraft mc = Minecraft.getInstance();
 		
 		if (mc.hasSingleplayerServer()) {

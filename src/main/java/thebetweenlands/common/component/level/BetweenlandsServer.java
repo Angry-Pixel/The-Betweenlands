@@ -8,7 +8,7 @@ import net.minecraft.world.level.LevelAccessor;
 import net.neoforged.neoforge.attachment.IAttachmentHolder;
 import thebetweenlands.api.storage.IOfflinePlayerDataManager;
 import thebetweenlands.common.registries.AttachmentRegistry;
-import thebetweenlands.common.world.storage.OfflinePlayerManagerImpl;
+import thebetweenlands.common.world.storage.offlinedata.OfflinePlayerManagerImpl;
 
 /**
  * Attached to the primary level of a {@link MinecraftServer} instance.
@@ -28,10 +28,13 @@ public class BetweenlandsServer {
 	
 	// #region construction
 	private BetweenlandsServer(ServerLevel level) {
-		this.level  = Objects.requireNonNull(level);
-		this.server = Objects.requireNonNull(level.getServer());
+		Objects.requireNonNull(level);
+		final MinecraftServer server = Objects.requireNonNull(level.getServer());
 		
-		this.offlinePlayerDataManager = new OfflinePlayerManagerImpl(level);
+		this.level  = level;
+		this.server = server;
+		
+		this.offlinePlayerDataManager = new OfflinePlayerManagerImpl(server);
 	}
 	
 	/**
