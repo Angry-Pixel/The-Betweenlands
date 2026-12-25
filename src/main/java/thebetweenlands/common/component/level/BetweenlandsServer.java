@@ -6,7 +6,9 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.LevelAccessor;
 import net.neoforged.neoforge.attachment.IAttachmentHolder;
+import thebetweenlands.api.storage.IOfflinePlayerDataHandler;
 import thebetweenlands.common.registries.AttachmentRegistry;
+import thebetweenlands.common.world.storage.OfflinePlayerHandlerImpl;
 
 /**
  * Attached to the primary level of a {@link MinecraftServer} instance.
@@ -22,10 +24,14 @@ public class BetweenlandsServer {
 	private final ServerLevel level;
 	private final MinecraftServer server;
 	
+	private final IOfflinePlayerDataHandler offlinePlayerDataHandler;
+	
 	// #region construction
 	private BetweenlandsServer(ServerLevel level) {
 		this.level  = Objects.requireNonNull(level);
 		this.server = Objects.requireNonNull(level.getServer());
+		
+		this.offlinePlayerDataHandler = new OfflinePlayerHandlerImpl(level);
 	}
 	
 	/**
@@ -37,7 +43,7 @@ public class BetweenlandsServer {
 	public static BetweenlandsServer create(IAttachmentHolder attachmentHolder) {
 		// "If the holder is of the wrong type, the constructor should throw an exception."
 		if (!(attachmentHolder instanceof ServerLevel level) || level != getPrimaryLevel(level)) {
-			throw new IllegalArgumentException("The Ring of Gathering Storage Manager may only be attached to the primary world of a server");
+			throw new IllegalArgumentException("The BetweenlandsServer attachment may only be attached to the primary world of a server");
 		}
 		
 		return new BetweenlandsServer(level);
@@ -48,25 +54,28 @@ public class BetweenlandsServer {
 	/**
 	 * Gets the {@link BetweenlandsServer} instance associated with this level's {@link MinecraftServer}
 	 * @param level the server level to get the global server data for
-	 * @return
-	 * @throws IllegalArgumentException if the level is a client-side level
+	 * @return {@code null} if the server is a client level, or the {@link BetweenlandsServer} instance
+	 *         attached to this level's server otherwise.
+	 * @throws NullPointerException if a server level has a {@code null} {@link LevelAccessor#getServer()}
 	 * 
-	 * @requires !level.isClientSide()
+	 * @ensures  level.isClientSide() ==> \result == null
+	 * @ensures !level.isClientSide() ==> \result != null
 	 */
-	public static BetweenlandsServer getBLServer(LevelAccessor level) {
+	public static BetweenlandsServer getServer(LevelAccessor level) {
 		if (level.isClientSide()) {
 			return null;
 		}
 		
-		return getBLServer(level.getServer());
+		return getServer(level.getServer());
 	}
 
 	/**
 	 * Gets the {@link BetweenlandsServer} instance associated with this {@link MinecraftServer}
 	 * @param server the server to get the global server data for
 	 * @return
+	 * @throws NullPointerException {@code server} is {@code null}
 	 */
-	public static BetweenlandsServer getBLServer(MinecraftServer server) {
+	public static BetweenlandsServer getServer(MinecraftServer server) {
 		final ServerLevel level = getPrimaryLevel(Objects.requireNonNull(server));
 		
 		return level.getData(AttachmentRegistry.BETWEENLANDS_SERVER_DATA);
@@ -109,5 +118,11 @@ public class BetweenlandsServer {
 		return this.server;
 	}
 	
+	/**
+	 * {@return the offline playerdata handler for this server}
+	 */
+	public IOfflinePlayerDataHandler getOfflinePlayerDataHandler() {
+		return this.offlinePlayerDataHandler;
+	}
 	
 }
