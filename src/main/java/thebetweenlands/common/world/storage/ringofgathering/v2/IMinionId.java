@@ -33,7 +33,7 @@ public interface IMinionId {
 	 * @return
 	 */
 	@Nonnull
-	public UUID getMinionUUID();
+	public UUID getUUID();
 
 	/**
 	 * The minion's "generation".<br>
@@ -47,6 +47,6 @@ public interface IMinionId {
 	 * 
 	 * @return
 	 */
-	public long getMinionGeneration();
+	public long getGeneration();
 
 }

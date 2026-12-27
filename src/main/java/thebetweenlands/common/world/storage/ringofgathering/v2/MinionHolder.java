@@ -6,8 +6,6 @@ import java.util.UUID;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
-import thebetweenlands.common.world.storage.ringofgathering.instance.MinionInstance;
-
 public final class MinionHolder {
 
 	// #region fields
@@ -19,7 +17,7 @@ public final class MinionHolder {
 	/**
 	 * Minion data instance
 	 */
-	private MinionInstance minionInstance;
+	private IMinionInstance minionInstance;
 	// #endregion
 
 	// #region construction
@@ -55,7 +53,7 @@ public final class MinionHolder {
 		if (this.isInitialized()) {
 			Objects.requireNonNull(this.minionInstance);
 			
-			assert Objects.equals(this.uuid, this.minionInstance.getMinionUUID());
+			assert Objects.equals(this.uuid, this.minionInstance.getMinionId().getUUID());
 		} else {
 			assert this.minionInstance == null;
 		}
@@ -82,7 +80,7 @@ public final class MinionHolder {
 	 * @requires this.isValid()
 	 * @ensures this.isValid()
 	 */
-	public void initialize(MinionInstance minionInstance) {
+	public void initialize(MinionInstanceV2 minionInstance) {
 		assert this.isValid();
 		
 		if (this.isInitialized()) {
@@ -102,8 +100,20 @@ public final class MinionHolder {
 	}
 	
 	@Nullable
-	public MinionInstance getInstance() {
+	public IMinionInstance getInstance() {
 		return this.minionInstance;
+	}
+	// #endregion
+
+	// #region derived
+	/**
+	 * Determines whether this minion entry should be saved to file.
+	 * For example, an uninitialized entry cannot be saved.
+	 * 
+	 * @return whether this minion entry should be written to NBT
+	 */
+	public boolean canSaveToFile() {
+		return this.isInitialized();
 	}
 	// #endregion
 }

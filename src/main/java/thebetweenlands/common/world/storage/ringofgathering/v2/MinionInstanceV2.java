@@ -102,12 +102,12 @@ public class MinionInstanceV2 implements IMinionInstance, IMinionId {
 	}
 
 	@Override
-	public UUID getMinionUUID() {
+	public UUID getUUID() {
 		return this.uuid;
 	}
 
 	@Override
-	public long getMinionGeneration() {
+	public long getGeneration() {
 		return this.generation;
 	}
 
