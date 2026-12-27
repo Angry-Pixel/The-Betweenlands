@@ -27,6 +27,9 @@ public interface IMinionInstance {
 	 * Set the minion's status and generation
 	 * @param status
 	 * @param generation
+	 * 
+	 * @throws IllegalStateException if the current status is not {@link MinionStatusV2#INVALID}
+	 *                               {@code status} is {@link MinionStatusV2#INVALID}
 	 */
 	public void setStatus(MinionStatusV2 status, long generation);
 

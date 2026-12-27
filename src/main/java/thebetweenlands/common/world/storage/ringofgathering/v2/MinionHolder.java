@@ -7,6 +7,7 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
 public final class MinionHolder {
+	public static final String MINION_UUID_KEY = "uuid";
 
 	// #region fields
 	/**

@@ -18,6 +18,8 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.common.util.INBTSerializable;
 
+import static thebetweenlands.common.world.storage.ringofgathering.v2.MinionHolder.MINION_UUID_KEY;
+
 public final class MinionInstanceV2 implements INBTSerializable<CompoundTag>, IMinionInstance, IMinionId {
 
 	// #region fields
@@ -136,12 +138,30 @@ public final class MinionInstanceV2 implements INBTSerializable<CompoundTag>, IM
 		this.chunkPos     = chunkPos;
 		
 		// Update serialized data
-		this.serialized.setStatus(status);
-		this.serialized.setEntityType(entityTypeKey);
-		this.serialized.setDimension(dimension);
+		this.serialized.reset();
+		this.serialized.updateStatus(status);
+		this.serialized.updateEntityType(entityTypeKey);
+		this.serialized.updateDimension(dimension);
 	}
 	// #endregion constructor
 
+	// #region class invariant
+	public boolean isValid() {
+		Objects.requireNonNull(this.status);
+		Objects.requireNonNull(this.uuid);
+		
+		// Assert that serialized data is up-to-date
+		String statusStr     = this.serialized.statusStr;
+		String entityTypeStr = this.serialized.entityTypeStr;
+		String dimensionStr  = this.serialized.dimensionStr;
+		
+		assert Objects.equals(statusStr,     this.serialized.updateStatus(this.status))            : "status must be up-to-date";
+		assert Objects.equals(entityTypeStr, this.serialized.updateEntityType(this.entityTypeKey)) : "entity type must be up-to-date";
+		assert Objects.equals(dimensionStr,  this.serialized.updateDimension(this.dimensionKey))   : "dimension must be up-to-date";
+		
+		return true;
+	}
+	// #endregion class invariant
 
 
 	// #region IMinionId implementation
@@ -175,16 +195,30 @@ public final class MinionInstanceV2 implements INBTSerializable<CompoundTag>, IM
 
 	@Override
 	public void setStatus(MinionStatusV2 status, long generation) {
-		this.status     = Objects.requireNonNull(status);
+		Objects.requireNonNull(status);
+		
+		// Prevent illegal status updates
+		if (this.status != MinionStatusV2.INVALID && status == MinionStatusV2.INVALID) {
+			throw new IllegalStateException("Cannot set the status of a valid minion entry to INVALID");
+		}
+		
+		// Update status and generation
+		this.status     = status;
 		this.generation = generation;
 		
 		// Update serialized data
-		this.serialized.setStatus(status);
+		this.serialized.updateStatus(status);
+		
+		// Make sure we're still valid
+		assert isValid() : "class invariant";
 	}
 
 	@Override
 	public void setGeneration(long generation) {
 		this.generation = generation;
+
+		// Make sure we're still valid
+		assert isValid() : "class invariant";
 	}
 	// #endregion instance: minion id region
 
@@ -240,14 +274,49 @@ public final class MinionInstanceV2 implements INBTSerializable<CompoundTag>, IM
 	@Nonnull
 	@Override
 	public CompoundTag serializeNBT(Provider provider) {
-		// TODO Auto-generated method stub
-		return null;
+		assert this.isValid() : "valid before serialization";
+		// this.serialized being up-to-date is a requirement of isValid()
+		
+		// Get status string
+		String statusStr = this.serialized.statusStr;
+		if (statusStr == null) {
+			throw new IllegalStateException("Attempt to serialize unserializable minion entry");
+		}
+		
+		// Create the tag
+		CompoundTag tag = new CompoundTag(8);
+		
+		// Minion id tags
+		tag.putString("status", statusStr);
+		tag.putString(MINION_UUID_KEY, this.uuid.toString());
+		tag.putLong("generation", this.generation);
+		
+		// Entity data tags
+		final String entityTypeStr = this.serialized.entityTypeStr;
+		if (entityTypeStr != null) {
+			tag.putString("entity_id", entityTypeStr);
+			tag.put("entity_tag", this.entityNBT);
+		}
+		
+		// Position tags
+		final String dimensionStr = this.serialized.dimensionStr;
+		if (entityTypeStr != null) {
+			tag.putString("dimension", dimensionStr);
+			tag.putLong("chunk_pos", this.chunkPos.toLong());
+		}
+		
+		return tag;
 	}
 
 	@Override
 	public void deserializeNBT(Provider provider, CompoundTag nbt) {
-		// TODO Auto-generated method stub
+		// Reset the contents of the serialized state,
+		// so pre-deserialization values do not persist
+		this.serialized.reset();
 		
+		
+
+		assert this.isValid() : "valid after deserialization";
 	}
 	
 	/**
@@ -407,47 +476,70 @@ public final class MinionInstanceV2 implements INBTSerializable<CompoundTag>, IM
 	 */
 	private static final class Serialized {
 		
-		private String statusStr  = null;
-		private String entityType = null;
-		private String dimension  = null;
+		private String statusStr     = null;
+		private String entityTypeStr = null;
+		private String dimensionStr  = null;
 
-		private void setStatus(@Nonnull MinionStatusV2 status) {
+		private static String getStatusString(@Nonnull MinionStatusV2 status) {
 			Objects.requireNonNull(status);
+
 			switch (status) {
 				case ALIVE -> {
 					// ALIVE is serialized as UNLOADED
-					this.statusStr = MinionStatusV2.UNLOADED.getSerializedName();
+					return MinionStatusV2.UNLOADED.getSerializedName();
 				}
 				case INVALID -> {
 					// INVALID means we tried deserializing a status string that we do not recognize,
-					// which should be contained in this.statusStr
-					// However, if the previous string is for a known status (i.e. "unloaded" or "dead"),
-					// we need to update it to null
-					if (
-						this.statusStr != null &&
-						MinionStatusV2.deserialized(this.statusStr, MinionStatusV2.INVALID) != MinionStatusV2.INVALID
-					) {
-						this.statusStr = null;
-					}
+					// which will be contained in statusStr already
+					return null;
 				}
 				default -> {
 					// UNLOADED and DEAD are just serialized as themselves
-					this.statusStr = status.getSerializedName();
+					return status.getSerializedName();
 				}
-			}
-			
-		}
-
-		public void setEntityType(@Nullable ResourceKey<EntityType<?>> entityType) {
-			if (entityType != null) {
-				this.entityType = entityType.location().toString();
 			}
 		}
 		
-		public void setDimension(@Nullable ResourceKey<Level> dimension) {
-			if (dimension != null) {
-				this.dimension = dimension.location().toString();
+		/**
+		 * Resets the contents of this serialization state,
+		 * and prepares it for deserialization
+		 */
+		private void reset() {
+			this.statusStr     = null;
+			this.entityTypeStr = null;
+			this.dimensionStr  = null;
+		}
+		
+		private String updateStatus(@Nonnull MinionStatusV2 status) {
+			String statusString = getStatusString(status);
+			
+			if (statusString != null) {
+				this.statusStr = statusString;
+			} else if (this.statusStr != null) {
+				// INVALID means we tried deserializing a status string that we do not recognize,
+				// which should be contained in this.statusStr
+				// However, it is illegal to become INVALID outside of deserialization (which calls reset())
+				// so the previous string cannot be a known status (i.e. "unloaded" or "dead")
+				assert MinionStatusV2.deserialized(this.statusStr, null) == null;
 			}
+			
+			return statusString;
+		}
+
+		public String updateEntityType(@Nullable ResourceKey<EntityType<?>> entityType) {
+			if (entityType != null) {
+				this.entityTypeStr = entityType.location().toString();
+			}
+			
+			return this.entityTypeStr;
+		}
+		
+		public String updateDimension(@Nullable ResourceKey<Level> dimension) {
+			if (dimension != null) {
+				this.dimensionStr = dimension.location().toString();
+			}
+
+			return this.dimensionStr;
 		}
 	}
 }
