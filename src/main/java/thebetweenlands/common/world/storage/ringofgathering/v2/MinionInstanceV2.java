@@ -1,6 +1,9 @@
 package thebetweenlands.common.world.storage.ringofgathering.v2;
 
+import static thebetweenlands.common.world.storage.ringofgathering.v2.MinionHolder.MINION_UUID_KEY;
+
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 
 import javax.annotation.Nonnull;
@@ -8,6 +11,8 @@ import javax.annotation.Nullable;
 
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup.Provider;
+import net.minecraft.core.HolderLookup.RegistryLookup;
+import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
@@ -17,8 +22,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.common.util.INBTSerializable;
-
-import static thebetweenlands.common.world.storage.ringofgathering.v2.MinionHolder.MINION_UUID_KEY;
+import thebetweenlands.common.TheBetweenlands;
 
 public final class MinionInstanceV2 implements INBTSerializable<CompoundTag>, IMinionInstance, IMinionId {
 
@@ -292,30 +296,51 @@ public final class MinionInstanceV2 implements INBTSerializable<CompoundTag>, IM
 		tag.putLong("generation", this.generation);
 		
 		// Entity data tags
-		final String entityTypeStr = this.serialized.entityTypeStr;
-		if (entityTypeStr != null) {
-			tag.putString("entity_id", entityTypeStr);
-			tag.put("entity_tag", this.entityNBT);
-		}
+		tag.putString("entity_id", this.serialized.entityTypeStr);
+		tag.put("entity_tag", this.entityNBT);
 		
 		// Position tags
-		final String dimensionStr = this.serialized.dimensionStr;
-		if (entityTypeStr != null) {
-			tag.putString("dimension", dimensionStr);
-			tag.putLong("chunk_pos", this.chunkPos.toLong());
-		}
+		tag.putString("dimension", this.serialized.dimensionStr);
+		tag.putLong("chunk_pos", this.chunkPos.toLong());
 		
 		return tag;
 	}
 
 	@Override
-	public void deserializeNBT(Provider provider, CompoundTag nbt) {
+	public void deserializeNBT(Provider provider, CompoundTag tag) {
+		UUID uuid = tag.getUUID(MINION_UUID_KEY);
+		
+		if (!Objects.equals(this.uuid, uuid)) {
+			throw new IllegalArgumentException("Attempt to deserialize data for minion entry " + uuid + " into minion entry " + this.uuid);
+		}
+		
 		// Reset the contents of the serialized state,
 		// so pre-deserialization values do not persist
 		this.serialized.reset();
+		// These will be parsed again in reloadEntries
+		this.entityTypeKey = null;
+		this.entityType    = null;
+		this.dimensionKey  = null;
 		
+		// Deserialize status
+		String statusStr = tag.getString("status");
+		this.status = MinionStatusV2.deserialized(statusStr, MinionStatusV2.INVALID);
+		this.serialized.statusStr = statusStr;
 		
+		// Deserialize generation
+		this.generation = tag.getLong("generation");
 
+		// Deserialize entity type data
+		this.serialized.entityTypeStr = tag.getString("entity_id");
+		this.entityNBT = tag.getCompound("entity_tag");
+
+		// Deserialize position data
+		this.serialized.dimensionStr = tag.getString("dimension");
+		this.chunkPos = new ChunkPos(tag.getLong("chunk_pos"));
+		
+		// Parse the dimension and entity type
+		this.reloadEntries(provider);
+		
 		assert this.isValid() : "valid after deserialization";
 	}
 	
@@ -324,8 +349,31 @@ public final class MinionInstanceV2 implements INBTSerializable<CompoundTag>, IM
 	 * @param provider
 	 */
 	public void reloadEntries(Provider provider) {
-		// TODO
+		// Status is not reloaded here, because it is an enum and not in the registry
+		this.entityTypeKey = null;
+		this.entityType    = null;
+		this.dimensionKey  = null;
+
+		// Update dimension
+		Holder<Level> dimensionRef = getHolder(provider, Registries.DIMENSION, this.serialized.dimensionStr);
+		if (dimensionRef != null) {
+			final ResourceKey<Level> dimensionKey = dimensionRef.getKey();
+			this.dimensionKey = dimensionKey;
+			
+			// Ensure serialized state is up-to-date (in case of registry aliases)
+			this.serialized.updateDimension(dimensionKey);
+		}
 		
+		// Update entity type
+		Holder<EntityType<?>> entityTypeRef = getHolder(provider, Registries.ENTITY_TYPE, this.serialized.entityTypeStr);
+		if (entityTypeRef != null) {
+			final ResourceKey<EntityType<?>> entityTypeKey = entityTypeRef.getKey();
+			this.entityTypeKey = entityTypeKey;
+			this.entityType = entityTypeRef.value();
+
+			// Ensure serialized state is up-to-date (in case of registry aliases)
+			this.serialized.updateEntityType(entityTypeKey);
+		}
 	}
 	
 	public boolean canSaveToFile() {
@@ -540,6 +588,44 @@ public final class MinionInstanceV2 implements INBTSerializable<CompoundTag>, IM
 			}
 
 			return this.dimensionStr;
+		}
+	}
+
+	/**
+	 * Reads a string into a holder if there's something registered to that key.
+	 * If the string is invalid or doesn't reference a valid holder, then no registry key is returned.
+	 * @param <T>
+	 * @param provider
+	 * @param registryKey
+	 * @param string
+	 * @return
+	 */
+	@Nullable
+	public static <T> Holder.Reference<T> getHolder(Provider provider, ResourceKey<? extends Registry<T>> registryKey, String string) {
+		try {
+			// Try to parse the string as a ResourceLocation
+			ResourceLocation location = ResourceLocation.tryParse(string);
+			if (location == null) {
+				return null;
+			}
+			
+			// Try to lookup the relevant registry
+			Optional<RegistryLookup<T>> entityRegistry = provider.lookup(registryKey);
+			if (entityRegistry.isEmpty()) {
+				return null;
+			}
+			
+			RegistryLookup<T> lookup = entityRegistry.get();
+			
+			// Check if there's a holder associated with this key
+			ResourceKey<T> key = ResourceKey.create(registryKey, location);
+			
+			Optional<Holder.Reference<T>> holder = lookup.get(key);
+			
+			return holder.orElse(null);
+		} catch (Exception e) {
+			TheBetweenlands.LOGGER.error("Error while finding holder for {} in {}", string, registryKey, e);
+			return null;
 		}
 	}
 }
