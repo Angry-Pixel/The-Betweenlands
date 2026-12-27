@@ -241,14 +241,46 @@ public final class MinionInstanceV2 implements INBTSerializable<CompoundTag>, IM
 
 	@Override
 	public void setEntityData(Entity entity) {
-		// TODO Auto-generated method stub
-		
+		// Update entity type and entity type key
+		final EntityType<?> entityType = entity.getType();
+		if (entityType != this.entityType) {
+			this.entityType = entityType;
+
+			// Update entity type key
+			ResourceLocation entityTypeId = EntityType.getKey(entityType);
+			final ResourceKey<EntityType<?>> entityTypeKey = ResourceKey.create(Registries.ENTITY_TYPE, entityTypeId);
+			this.entityTypeKey = entityTypeKey;
+			
+			// Update serialized data
+			this.serialized.updateEntityType(entityTypeKey);
+		}
+
+		// Update entity NBT
+		this.entityNBT = entity.saveWithoutId(new CompoundTag());
+
+		// Make sure we're still valid
+		assert isValid() : "class invariant";
 	}
 	
 	@Override
 	public void setEntityData(Holder<EntityType<?>> entityType, CompoundTag entityNBT) {
-		// TODO Auto-generated method stub
+		// Update entity type
+		this.entityType = Objects.requireNonNull(entityType.value());
 		
+		// Update entity type key
+		final ResourceKey<EntityType<?>> entityTypeKey = Objects.requireNonNull(entityType.getKey());
+		if (entityTypeKey != this.entityTypeKey) {
+			this.entityTypeKey = entityTypeKey;
+			
+			// Update serialized data
+			this.serialized.updateEntityType(entityTypeKey);
+		}
+		
+		// Update entity NBT
+		this.entityNBT = entityNBT;
+		
+		// Make sure we're still valid
+		assert isValid() : "class invariant";
 	}
 	// #endregion instance: entity data region
 
@@ -267,7 +299,18 @@ public final class MinionInstanceV2 implements INBTSerializable<CompoundTag>, IM
 
 	@Override
 	public void setPosition(ResourceKey<Level> dimension, ChunkPos chunkPos) {
-		// TODO Auto-generated method stub
+		Objects.requireNonNull(dimension);
+		Objects.requireNonNull(chunkPos);
+
+		// Update dimension and position
+		this.dimensionKey = dimension;
+		this.chunkPos = chunkPos;
+
+		// Update serialized data
+		this.serialized.updateDimension(dimension);
+		
+		// Make sure we're still valid
+		assert isValid() : "class invariant";
 		
 	}
 	// #endregion instance: position region
