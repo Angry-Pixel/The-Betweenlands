@@ -112,6 +112,39 @@ public final class MinionInstanceV2 implements INBTSerializable<CompoundTag>, IM
 	 * so no information is lost if a minion entry is just deserialized and then reserialized
 	 */
 	private final Serialized serialized = new Serialized();
+
+	// Accessor that JIT annihilates
+	// Exists because keeping track of how things were in one big class became a nightmare
+	private final IMinionEntityData entityDataAccessor = new IMinionEntityData() {
+		@Override
+		public ResourceKey<EntityType<?>> getEntityTypeKey() {
+			return MinionInstanceV2.this.entityTypeKey;
+		}
+		
+		@Override
+		public EntityType<?> getEntityType() {
+			return MinionInstanceV2.this.entityType;
+		}
+		
+		@Override
+		public CompoundTag getEntityNBT() {
+			return MinionInstanceV2.this.entityNBT;
+		}
+	};
+
+	// Accessor that JIT annihilates
+	// Exists because keeping track of how things were in one big class became a nightmare
+	private final IMinionPosition positionAccessor = new IMinionPosition() {
+		@Override
+		public ResourceKey<Level> getDimensionKey() {
+			return MinionInstanceV2.this.dimensionKey;
+		}
+		
+		@Override
+		public ChunkPos getChunkPosition() {
+			return MinionInstanceV2.this.chunkPos;
+		}
+	};
 	
 	// #endregion fields
 
@@ -162,6 +195,19 @@ public final class MinionInstanceV2 implements INBTSerializable<CompoundTag>, IM
 		assert Objects.equals(statusStr,     this.serialized.updateStatus(this.status))            : "status must be up-to-date";
 		assert Objects.equals(entityTypeStr, this.serialized.updateEntityType(this.entityTypeKey)) : "entity type must be up-to-date";
 		assert Objects.equals(dimensionStr,  this.serialized.updateDimension(this.dimensionKey))   : "dimension must be up-to-date";
+		
+		// Entity type is present --> entity data is all present
+		if (this.entityType != null || this.entityTypeKey != null) {
+			Objects.requireNonNull(this.entityType);
+			Objects.requireNonNull(this.entityTypeKey);
+			Objects.requireNonNull(this.entityNBT);
+		}
+		
+		// Dimension key is present --> position data is all present
+		if (this.dimensionKey != null) {
+			Objects.requireNonNull(this.dimensionKey);
+			Objects.requireNonNull(this.chunkPos);
+		}
 		
 		return true;
 	}
@@ -229,14 +275,14 @@ public final class MinionInstanceV2 implements INBTSerializable<CompoundTag>, IM
 	// #region instance: entity data region
 	@Override
 	public boolean hasEntityData() {
-		// TODO Auto-generated method stub
-		return false;
+		assert this.isValid() : "class invariant";
+		// Ensures if entityTypeKey is not null, then entityType and entityNBT is also not null
+		return this.entityTypeKey != null;
 	}
 
 	@Override
 	public IMinionEntityData getEntityData() {
-		// TODO Auto-generated method stub
-		return null;
+		return this.hasEntityData() ? this.entityDataAccessor : null;
 	}
 
 	@Override
@@ -256,7 +302,7 @@ public final class MinionInstanceV2 implements INBTSerializable<CompoundTag>, IM
 		}
 
 		// Update entity NBT
-		this.entityNBT = entity.saveWithoutId(new CompoundTag());
+		this.entityNBT = Objects.requireNonNull(entity.saveWithoutId(new CompoundTag()));
 
 		// Make sure we're still valid
 		assert isValid() : "class invariant";
@@ -277,7 +323,7 @@ public final class MinionInstanceV2 implements INBTSerializable<CompoundTag>, IM
 		}
 		
 		// Update entity NBT
-		this.entityNBT = entityNBT;
+		this.entityNBT = Objects.requireNonNull(entityNBT);
 		
 		// Make sure we're still valid
 		assert isValid() : "class invariant";
@@ -287,14 +333,12 @@ public final class MinionInstanceV2 implements INBTSerializable<CompoundTag>, IM
 	// #region instance: position region
 	@Override
 	public boolean hasPosition() {
-		// TODO Auto-generated method stub
-		return false;
+		return this.dimensionKey != null;
 	}
 
 	@Override
 	public IMinionPosition getPosition() {
-		// TODO Auto-generated method stub
-		return null;
+		return this.hasPosition() ? this.positionAccessor : null;
 	}
 
 	@Override
@@ -311,7 +355,6 @@ public final class MinionInstanceV2 implements INBTSerializable<CompoundTag>, IM
 		
 		// Make sure we're still valid
 		assert isValid() : "class invariant";
-		
 	}
 	// #endregion instance: position region
 	
@@ -486,7 +529,7 @@ public final class MinionInstanceV2 implements INBTSerializable<CompoundTag>, IM
 			this.entityTypeKey = ResourceKey.create(Registries.ENTITY_TYPE, entityTypeId);
 			
 			// Update entity NBT
-			this.entityNBT = entity.saveWithoutId(new CompoundTag());
+			this.entityNBT = Objects.requireNonNull(entity.saveWithoutId(new CompoundTag()));
 		}
 
 		/**
