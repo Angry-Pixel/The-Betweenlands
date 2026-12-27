@@ -101,6 +101,12 @@ public final class MinionInstanceV2 implements INBTSerializable<CompoundTag>, IM
 	private ChunkPos chunkPos;
 	// #endregion position fields
 	
+	/**
+	 * If a field couldn't be deserialized then the original value is stored here,
+	 * so no information is lost if a minion entry is just deserialized and then reserialized
+	 */
+	private final Serialized serialized = new Serialized();
+	
 	// #endregion fields
 
 
@@ -128,6 +134,11 @@ public final class MinionInstanceV2 implements INBTSerializable<CompoundTag>, IM
 		// Set position fields
 		this.dimensionKey = dimension;
 		this.chunkPos     = chunkPos;
+		
+		// Update serialized data
+		this.serialized.setStatus(status);
+		this.serialized.setEntityType(entityTypeKey);
+		this.serialized.setDimension(dimension);
 	}
 	// #endregion constructor
 
@@ -164,8 +175,11 @@ public final class MinionInstanceV2 implements INBTSerializable<CompoundTag>, IM
 
 	@Override
 	public void setStatus(MinionStatusV2 status, long generation) {
-		this.status = status;
+		this.status     = Objects.requireNonNull(status);
 		this.generation = generation;
+		
+		// Update serialized data
+		this.serialized.setStatus(status);
 	}
 
 	@Override
@@ -246,6 +260,10 @@ public final class MinionInstanceV2 implements INBTSerializable<CompoundTag>, IM
 	}
 	
 	public boolean canSaveToFile() {
+		if (this.status == MinionStatusV2.INVALID && this.serialized.statusStr == null) {
+			// There is no way status can be serialized
+			return false;
+		}
 		return true;
 	}
 	// #endregion serialization
@@ -383,4 +401,53 @@ public final class MinionInstanceV2 implements INBTSerializable<CompoundTag>, IM
 		}
 	}
 	// #endregion
+	
+	/**
+	 * Serialized backup for when something can't be deserialized to an existing value
+	 */
+	private static final class Serialized {
+		
+		private String statusStr  = null;
+		private String entityType = null;
+		private String dimension  = null;
+
+		private void setStatus(@Nonnull MinionStatusV2 status) {
+			Objects.requireNonNull(status);
+			switch (status) {
+				case ALIVE -> {
+					// ALIVE is serialized as UNLOADED
+					this.statusStr = MinionStatusV2.UNLOADED.getSerializedName();
+				}
+				case INVALID -> {
+					// INVALID means we tried deserializing a status string that we do not recognize,
+					// which should be contained in this.statusStr
+					// However, if the previous string is for a known status (i.e. "unloaded" or "dead"),
+					// we need to update it to null
+					if (
+						this.statusStr != null &&
+						MinionStatusV2.deserialized(this.statusStr, MinionStatusV2.INVALID) != MinionStatusV2.INVALID
+					) {
+						this.statusStr = null;
+					}
+				}
+				default -> {
+					// UNLOADED and DEAD are just serialized as themselves
+					this.statusStr = status.getSerializedName();
+				}
+			}
+			
+		}
+
+		public void setEntityType(@Nullable ResourceKey<EntityType<?>> entityType) {
+			if (entityType != null) {
+				this.entityType = entityType.location().toString();
+			}
+		}
+		
+		public void setDimension(@Nullable ResourceKey<Level> dimension) {
+			if (dimension != null) {
+				this.dimension = dimension.location().toString();
+			}
+		}
+	}
 }
