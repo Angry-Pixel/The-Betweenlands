@@ -17,7 +17,7 @@ public final class MinionHolder {
 	/**
 	 * Minion data instance
 	 */
-	private IMinionInstance minionInstance;
+	private MinionInstanceV2 minionInstance;
 	// #endregion
 
 	// #region construction
@@ -113,7 +113,7 @@ public final class MinionHolder {
 	 * @return whether this minion entry should be written to NBT
 	 */
 	public boolean canSaveToFile() {
-		return this.isInitialized();
+		return this.isInitialized() && this.minionInstance.canSaveToFile();
 	}
 	// #endregion
 }

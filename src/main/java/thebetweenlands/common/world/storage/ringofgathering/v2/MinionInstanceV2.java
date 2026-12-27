@@ -1,22 +1,24 @@
 package thebetweenlands.common.world.storage.ringofgathering.v2;
 
+import java.util.Objects;
 import java.util.UUID;
 
 import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
 
-import org.jetbrains.annotations.UnknownNullability;
-
+import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup.Provider;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.common.util.INBTSerializable;
-import thebetweenlands.common.world.storage.ringofgathering.MinionStatus;
 
-public class MinionInstanceV2 implements INBTSerializable<CompoundTag>, IMinionInstance, IMinionId {
+public final class MinionInstanceV2 implements INBTSerializable<CompoundTag>, IMinionInstance, IMinionId {
 
 	// #region fields
 
@@ -24,12 +26,12 @@ public class MinionInstanceV2 implements INBTSerializable<CompoundTag>, IMinionI
 	// These fields are critical for identifying a minion
 	/**
 	 * The minion's current status.<br>
-	 * {@link MinionStatus#ALIVE} is serialized as {@link MinionStatus#UNLOADED}.
+	 * {@link MinionStatusV2#ALIVE} is serialized as {@link MinionStatusV2#UNLOADED}.
 	 * 
 	 * <p>Additionally: If any minion is alive, then the owner's recruitment data is kept in memory even if they aren't online</p>
 	 */
 	@Nonnull
-	private MinionStatus status = MinionStatus.UNINITIALIZED;
+	private MinionStatusV2 status;
 
 	/**
 	 * The minion's UUID. This is different to an entity's UUID.
@@ -62,6 +64,11 @@ public class MinionInstanceV2 implements INBTSerializable<CompoundTag>, IMinionI
 	 * Parsed entity type of the minion
 	 */
 	private ResourceKey<EntityType<?>> entityTypeKey = null;
+
+	/**
+	 * Actual entity type of the minion
+	 */
+	private EntityType<?> entityType = null;
 	
 	/**
 	 * If the entity is alive, this is the minion's NBT as of the last autosave.
@@ -96,16 +103,40 @@ public class MinionInstanceV2 implements INBTSerializable<CompoundTag>, IMinionI
 	
 	// #endregion fields
 
+
+
 	// #region constructor
-	public MinionInstanceV2(UUID uuid) {
-		this.uuid = uuid;
+	/**
+	 * Constructs a new initialized minion instance
+	 * @param uuid
+	 */
+	private MinionInstanceV2(
+		@Nonnull MinionStatusV2 status, @Nonnull UUID uuid, long generation,
+		@Nullable ResourceKey<EntityType<?>> entityTypeKey, @Nullable EntityType<?> entityType, @Nullable CompoundTag entityNBT,
+		@Nullable ResourceKey<Level> dimension, @Nullable ChunkPos chunkPos
+	) {
+		// Set minion data fields
+		this.status = status;
+		this.uuid   = uuid;
+		this.generation = generation;
+
+		// Set entity fields
+		this.entityTypeKey = entityTypeKey;
+		this.entityType    = entityType;
+		this.entityNBT     = entityNBT;
+
+		// Set position fields
+		this.dimensionKey = dimension;
+		this.chunkPos     = chunkPos;
 	}
 	// #endregion constructor
+
+
 
 	// #region IMinionId implementation
 	@Nonnull
 	@Override
-	public MinionStatus getStatus() {
+	public MinionStatusV2 getStatus() {
 		return this.status;
 	}
 
@@ -132,7 +163,7 @@ public class MinionInstanceV2 implements INBTSerializable<CompoundTag>, IMinionI
 	}
 
 	@Override
-	public void setStatus(MinionStatus status, long generation) {
+	public void setStatus(MinionStatusV2 status, long generation) {
 		this.status = status;
 		this.generation = generation;
 	}
@@ -158,6 +189,12 @@ public class MinionInstanceV2 implements INBTSerializable<CompoundTag>, IMinionI
 
 	@Override
 	public void setEntityData(Entity entity) {
+		// TODO Auto-generated method stub
+		
+	}
+	
+	@Override
+	public void setEntityData(Holder<EntityType<?>> entityType, CompoundTag entityNBT) {
 		// TODO Auto-generated method stub
 		
 	}
@@ -207,5 +244,143 @@ public class MinionInstanceV2 implements INBTSerializable<CompoundTag>, IMinionI
 		// TODO
 		
 	}
+	
+	public boolean canSaveToFile() {
+		return true;
+	}
 	// #endregion serialization
+	
+	
+	// #region builder
+	/**
+	 * Creates a builder for a new <i>loaded</i> minion instance
+	 * @param status
+	 * @param uuid
+	 * @param generation
+	 * @return
+	 * 
+	 * @requires status != MinionStatusV2.INVALID
+	 */
+	public static Builder builder(MinionStatusV2 status, UUID uuid, long generation) {
+		return new Builder(status, uuid, generation);
+	}
+	
+	public static final class Builder {
+
+		private final MinionStatusV2 status;
+		private final UUID uuid;
+		private final long generation;
+
+		private ResourceKey<EntityType<?>> entityTypeKey = null;
+		private EntityType<?> entityType = null;
+		private CompoundTag entityNBT = null;
+		
+		private ResourceKey<Level> dimensionKey = null;
+		private ChunkPos chunkPos = null;
+		
+		private boolean completed = false;
+		
+		private Builder(MinionStatusV2 status, UUID uuid, long generation) {
+			if (status == MinionStatusV2.INVALID) {
+				throw new IllegalArgumentException("Cannot build a loaded minion entry with a status of INVALID");
+			}
+			this.status = Objects.requireNonNull(status);
+			this.uuid   = Objects.requireNonNull(uuid);
+			this.generation = generation;
+		}
+
+		/**
+		 * Sets the entity type and entity NBT from an existing entity
+		 * 
+		 * @param entity the entity to load the data from
+		 */
+		public void setEntityData(@Nonnull Entity entity) {
+			if (this.completed) {
+				throw new IllegalStateException("Attempt to update a completed builder");
+			}
+			
+			// Update entity type
+			final EntityType<?> entityType = entity.getType();
+			this.entityType = entityType;
+			
+			// Update entity type key
+			ResourceLocation entityTypeId = EntityType.getKey(entityType);
+			this.entityTypeKey = ResourceKey.create(Registries.ENTITY_TYPE, entityTypeId);
+			
+			// Update entity NBT
+			this.entityNBT = entity.saveWithoutId(new CompoundTag());
+		}
+
+		/**
+		 * Sets the entity type and entity NBT from a holder and data
+		 * 
+		 * <p>This method copies the value of {@code entityNBT}</p>
+		 * 
+		 * @param entityType the new entity type
+		 * @param entityNBT  the new entity nbt
+		 * 
+		 * @requires entityType.value() != null && entityType.getKey() != null
+		 */
+		public void setEntityData(@Nonnull Holder<EntityType<?>> entityType, @Nonnull CompoundTag entityNBT) {
+			if (this.completed) {
+				throw new IllegalStateException("Attempt to update a completed builder");
+			}
+			
+			this.entityType = entityType.value();
+			this.entityTypeKey = entityType.getKey();
+			
+			this.entityNBT = entityNBT.copy();
+		}
+
+		/**
+		 * Sets the minion position from a holder and data
+		 * 
+		 * @param dimension the new dimension key
+		 * @param chunkPos  the new chunk position
+		 */
+		public void setPosition(@Nonnull ResourceKey<Level> dimension, @Nonnull ChunkPos chunkPos) {
+			if (this.completed) {
+				throw new IllegalStateException("Attempt to update a completed builder");
+			}
+			
+			this.dimensionKey = dimension;
+			this.chunkPos     = chunkPos;
+		}
+
+		/**
+		 * Builds a minion instance from this builder.
+		 * <p>After this is called, this builder cannot be reused</p>
+		 * @return
+		 */
+		public MinionInstanceV2 build() {
+			return this.build(false);
+		}
+
+		/**
+		 * Builds a minion instance from this builder.
+		 * 
+		 * <p>If this is called without {@code reuse == true}, this builder cannot be reused</p>
+		 * @return
+		 */
+		public MinionInstanceV2 build(boolean reuse) {
+			if (this.completed) {
+				throw new IllegalStateException("Attempt to build a MinionInstance from a completed builder");
+			}
+			
+			final CompoundTag entityNBT = this.entityNBT;
+			
+			if (reuse) {
+				this.entityNBT = entityNBT.copy();
+			} else {
+				this.completed = true;
+			}
+			
+			return new MinionInstanceV2(
+				this.status, this.uuid, this.generation,
+				this.entityTypeKey, this.entityType, entityNBT,
+				this.dimensionKey, this.chunkPos
+			);
+		}
+	}
+	// #endregion
 }

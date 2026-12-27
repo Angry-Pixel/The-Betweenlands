@@ -4,8 +4,6 @@ import java.util.UUID;
 
 import javax.annotation.Nonnull;
 
-import thebetweenlands.common.world.storage.ringofgathering.MinionStatus;
-
 /**
  * Getters for fields necessary to identify a minion
  */
@@ -13,14 +11,14 @@ public interface IMinionId {
 
 	/**
 	 * The minion's current status.<br>
-	 * {@link MinionStatus#ALIVE} is serialized as {@link MinionStatus#UNLOADED}.
+	 * {@link MinionStatusV2#ALIVE} is serialized as {@link MinionStatusV2#UNLOADED}.
 	 * 
 	 * <p>Additionally: If any minion is alive, then the owner's recruitment data is kept in memory even if they aren't online</p>
 	 * 
 	 * @return
 	 */
 	@Nonnull
-	public MinionStatus getStatus();
+	public MinionStatusV2 getStatus();
 
 	/**
 	 * The minion's UUID. This is different to an entity's UUID.
