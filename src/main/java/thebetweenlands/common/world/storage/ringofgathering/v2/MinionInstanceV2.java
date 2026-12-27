@@ -4,15 +4,19 @@ import java.util.UUID;
 
 import javax.annotation.Nonnull;
 
+import org.jetbrains.annotations.UnknownNullability;
+
+import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
+import net.neoforged.neoforge.common.util.INBTSerializable;
 import thebetweenlands.common.world.storage.ringofgathering.MinionStatus;
 
-public class MinionInstanceV2 implements IMinionInstance, IMinionId {
+public class MinionInstanceV2 implements INBTSerializable<CompoundTag>, IMinionInstance, IMinionId {
 
 	// #region fields
 
@@ -91,16 +95,21 @@ public class MinionInstanceV2 implements IMinionInstance, IMinionId {
 	// #endregion position fields
 	
 	// #endregion fields
-	
+
+	// #region constructor
 	public MinionInstanceV2(UUID uuid) {
 		this.uuid = uuid;
 	}
+	// #endregion constructor
 
+	// #region IMinionId implementation
+	@Nonnull
 	@Override
 	public MinionStatus getStatus() {
 		return this.status;
 	}
 
+	@Nonnull
 	@Override
 	public UUID getUUID() {
 		return this.uuid;
@@ -110,7 +119,13 @@ public class MinionInstanceV2 implements IMinionInstance, IMinionId {
 	public long getGeneration() {
 		return this.generation;
 	}
+	// #endregion IMinionId implementation
 
+
+
+	// #region IMinionInstance implementation
+	
+	// #region instance: minion id region
 	@Override
 	public IMinionId getMinionId() {
 		return this;
@@ -126,7 +141,9 @@ public class MinionInstanceV2 implements IMinionInstance, IMinionId {
 	public void setGeneration(long generation) {
 		this.generation = generation;
 	}
+	// #endregion instance: minion id region
 
+	// #region instance: entity data region
 	@Override
 	public boolean hasEntityData() {
 		// TODO Auto-generated method stub
@@ -144,7 +161,9 @@ public class MinionInstanceV2 implements IMinionInstance, IMinionId {
 		// TODO Auto-generated method stub
 		
 	}
+	// #endregion instance: entity data region
 
+	// #region instance: position region
 	@Override
 	public boolean hasPosition() {
 		// TODO Auto-generated method stub
@@ -162,4 +181,31 @@ public class MinionInstanceV2 implements IMinionInstance, IMinionId {
 		// TODO Auto-generated method stub
 		
 	}
+	// #endregion instance: position region
+	
+	// #endregion IMinionInstance implementation
+
+	// #region serialization
+	@Nonnull
+	@Override
+	public CompoundTag serializeNBT(Provider provider) {
+		// TODO Auto-generated method stub
+		return null;
+	}
+
+	@Override
+	public void deserializeNBT(Provider provider, CompoundTag nbt) {
+		// TODO Auto-generated method stub
+		
+	}
+	
+	/**
+	 * Re-parses registry data (e.g. entity type, dimension key) after a data reload
+	 * @param provider
+	 */
+	public void reloadEntries(Provider provider) {
+		// TODO
+		
+	}
+	// #endregion serialization
 }
