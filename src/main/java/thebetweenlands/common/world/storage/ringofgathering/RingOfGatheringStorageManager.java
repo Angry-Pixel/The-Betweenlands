@@ -13,7 +13,7 @@ import net.minecraft.world.level.storage.DimensionDataStorage;
 import thebetweenlands.common.component.entity.RingOfGatheringMinionData;
 import thebetweenlands.common.component.level.BetweenlandsServer;
 import thebetweenlands.common.world.storage.ringofgathering.v2.MinionHolder;
-import thebetweenlands.common.world.storage.ringofgathering.instance.RingOfGatheringData;
+import thebetweenlands.common.world.storage.ringofgathering.v2.RingOfGatheringData;
 
 /**
  * Helper for managing the persistent player storage for the Ring of Gathering.
@@ -218,15 +218,7 @@ public class RingOfGatheringStorageManager {
 		
 		RingOfGatheringData ownerData = this.getOwnerData(ownerUuid);
 		
-		MinionHolder minionHolder = ownerData.getMinionHolderOrNull(minionUUID);
-		
-		if (minionHolder == null) {
-			// Create a new uninitialized minion holder
-			minionHolder = MinionHolder.createUninitialized(minionUUID);
-			ownerData.setMinionHolder(minionUUID, minionHolder);
-		}
-		
-		return minionHolder;
+		return ownerData.getOrCreateMinionHolder(minionUUID);
 	}
 	
 	/**

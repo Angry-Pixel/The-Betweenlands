@@ -11,7 +11,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.world.level.saveddata.SavedData;
 import thebetweenlands.common.TheBetweenlands;
-import thebetweenlands.common.world.storage.ringofgathering.instance.RingOfGatheringData;
+import thebetweenlands.common.world.storage.ringofgathering.v2.RingOfGatheringData;
 
 public class RingOfGatheringStorage extends SavedData {
 
