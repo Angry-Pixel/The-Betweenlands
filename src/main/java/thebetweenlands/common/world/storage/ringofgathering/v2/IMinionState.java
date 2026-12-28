@@ -7,7 +7,7 @@ import javax.annotation.Nonnull;
 /**
  * Getters for fields necessary to identify a minion
  */
-public interface IMinionId {
+public interface IMinionState {
 
 	/**
 	 * The minion's current status.<br>

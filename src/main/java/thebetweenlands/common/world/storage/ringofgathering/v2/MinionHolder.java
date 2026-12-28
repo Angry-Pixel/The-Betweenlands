@@ -60,7 +60,7 @@ public final class MinionHolder implements INBTSerializable<CompoundTag> {
 		if (this.isInitialized()) {
 			Objects.requireNonNull(this.minionInstance);
 			
-			assert Objects.equals(this.uuid, this.minionInstance.getMinionId().getUUID());
+			assert Objects.equals(this.uuid, this.minionInstance.getMinionState().getUUID());
 			
 			assert this.minionInstance.isValid();
 		} else {

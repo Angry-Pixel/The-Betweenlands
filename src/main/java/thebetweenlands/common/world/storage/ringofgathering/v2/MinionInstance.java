@@ -25,7 +25,7 @@ import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.common.util.INBTSerializable;
 import thebetweenlands.common.TheBetweenlands;
 
-public final class MinionInstance implements INBTSerializable<CompoundTag>, IMinionInstance, IMinionId {
+public final class MinionInstance implements INBTSerializable<CompoundTag>, IMinionInstance, IMinionState {
 
 	// #region fields
 
@@ -241,7 +241,7 @@ public final class MinionInstance implements INBTSerializable<CompoundTag>, IMin
 	// #endregion class invariant
 
 
-	// #region IMinionId implementation
+	// #region IMinionState implementation
 	@Nonnull
 	@Override
 	public MinionStatus getStatus() {
@@ -258,7 +258,7 @@ public final class MinionInstance implements INBTSerializable<CompoundTag>, IMin
 	public long getGeneration() {
 		return this.generation;
 	}
-	// #endregion IMinionId implementation
+	// #endregion IMinionState implementation
 
 
 
@@ -266,7 +266,7 @@ public final class MinionInstance implements INBTSerializable<CompoundTag>, IMin
 	
 	// #region instance: minion id region
 	@Override
-	public IMinionId getMinionId() {
+	public IMinionState getMinionState() {
 		return this;
 	}
 

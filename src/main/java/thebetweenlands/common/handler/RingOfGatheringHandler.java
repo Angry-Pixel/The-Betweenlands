@@ -21,6 +21,7 @@ import thebetweenlands.common.TheBetweenlands;
 import thebetweenlands.common.component.entity.RingOfGatheringMinionData;
 import thebetweenlands.common.registries.AttachmentRegistry;
 import thebetweenlands.common.world.storage.ringofgathering.RingOfGatheringStorageManager;
+import thebetweenlands.common.world.storage.ringofgathering.v2.IMinionInstance;
 import thebetweenlands.common.world.storage.ringofgathering.v2.MinionHolder;
 import thebetweenlands.common.world.storage.ringofgathering.v2.MinionInstance;
 import thebetweenlands.common.world.storage.ringofgathering.v2.MinionStatus;
@@ -119,7 +120,7 @@ public class RingOfGatheringHandler {
 	 */
 	private static boolean isOutdatedMinion(MinionHolder minionHolder, RingOfGatheringMinionData minionData) {
 		if (minionHolder.isInitialized()) {
-			return minionData.minionGeneration() < minionHolder.getInstance().getMinionId().getGeneration();
+			return minionData.minionGeneration() < minionHolder.getInstance().getMinionState().getGeneration();
 		}
 		return false;
 	}
@@ -174,8 +175,6 @@ public class RingOfGatheringHandler {
 				}
 			}
 		}
-		
-		
 	}
 	
 	/**
@@ -263,6 +262,8 @@ public class RingOfGatheringHandler {
 			ownerData.markDirty();
 			return;
 		}
+		
+		IMinionInstance instance = minionHolder.getInstance();
 
 		if (event.loadedFromDisk()) {
 			// Only run when an entity is set to be loaded from file
@@ -275,6 +276,7 @@ public class RingOfGatheringHandler {
 				event.setCanceled(true);
 			} else {
 //				// Update minion data
+				MinionStatus status = instance.getMinionState().getStatus();
 //				MinionInstanceV2 instance = minionHolder.getOrLoad(level.registryAccess());
 //				updateMinionData(level, entity, minionData, instance);
 //				ownerData.markDirty();

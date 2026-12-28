@@ -21,7 +21,7 @@ public interface IMinionInstance {
 	 * @return
 	 */
 	@Nonnull
-	public IMinionId getMinionId();
+	public IMinionState getMinionState();
 
 	/**
 	 * Set the minion's status and generation
