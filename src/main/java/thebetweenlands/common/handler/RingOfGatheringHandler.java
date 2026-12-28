@@ -479,8 +479,17 @@ public class RingOfGatheringHandler {
 	}
 
 	public static void onPlayerSave(PlayerEvent.SaveToFile event) {
-		// Save minion data to file
+		// Updates hasRingEquipped
 		
+		final Player player = event.getEntity();
+		final Level level = player.level();
+
+		// Get the player's Ring of Gathering data
+		RingOfGatheringData ownerData = getPlayerData(level, player);
+		
+		if (ownerData != null) {
+			ownerData.setHasRingEquipped(RingOfGatheringData.hasRingEquipped(player));
+		}
 	}
 	
 	/**
