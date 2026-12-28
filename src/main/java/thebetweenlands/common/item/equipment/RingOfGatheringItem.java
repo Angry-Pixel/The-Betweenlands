@@ -8,7 +8,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import thebetweenlands.common.handler.RingOfGatheringHandler;
 import thebetweenlands.common.registries.DataComponentRegistry;
-import thebetweenlands.common.world.storage.ringofgathering.instance.RingOfGatheringData;
+import thebetweenlands.common.world.storage.ringofgathering.v2.RingOfGatheringData;
 
 public class RingOfGatheringItem extends RingItem {
 
