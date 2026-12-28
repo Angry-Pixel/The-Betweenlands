@@ -26,9 +26,8 @@ public class RingOfGatheringItem extends RingItem {
 	public void onEquipmentTick(ItemStack stack, Entity entity, Container inventory) {
 		RingOfGatheringData ownerData = RingOfGatheringHandler.getPlayerData(entity.level(), entity);
 		
-		if (ownerData != null && !ownerData.hasRingEquipped()) {
+		if (ownerData != null) {
 			ownerData.setHasRingEquipped(true);
-			ownerData.markDirty();
 		}
 	}
 	
@@ -36,9 +35,8 @@ public class RingOfGatheringItem extends RingItem {
 	public void onUnequip(ItemStack stack, Entity entity, Container inventory) {
 		RingOfGatheringData ownerData = RingOfGatheringHandler.getPlayerData(entity.level(), entity);
 		
-		if (ownerData != null && ownerData.hasRingEquipped()) {
+		if (ownerData != null) {
 			ownerData.setHasRingEquipped(false);
-			ownerData.markDirty();
 		}
 	}
 	

@@ -12,6 +12,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.common.util.INBTSerializable;
 import thebetweenlands.api.storage.IOfflinePlayerDataManager;
@@ -88,7 +89,11 @@ public class RingOfGatheringData implements INBTSerializable<CompoundTag> {
 	 * @param player
 	 */
 	public void setOwnerPlayer(ServerPlayer player) {
+		// Set the owner player
 		this.player = Objects.requireNonNull(player);
+		// Update hasRingEquipped as a fallback
+		boolean hasRing = hasRingEquipped(player);
+		this.setHasRingEquipped(hasRing);
 	}
 
 	/**
@@ -104,16 +109,25 @@ public class RingOfGatheringData implements INBTSerializable<CompoundTag> {
 	 * Removes the owner player
 	 */
 	public void removeOwnerPlayer() {
+		if (this.player != null) {
+			// If we had a logged-in owner player previously, track whether they had the ring equipped
+			boolean hasRing = hasRingEquipped(player);
+			this.setHasRingEquipped(hasRing);
+		}
 		this.player = null;
 	}
 	// #endregion
-
+	
 	// #region is ring equipped
+	public static boolean hasRingEquipped(Player player) {
+		ItemStack equippedRing = EquipmentHelper.getEquipment(EquipmentInventoryType.RING, player, ItemRegistry.RING_OF_GATHERING.asItem());
+		return !equippedRing.isEmpty();
+	}
+	
 	public boolean hasRingEquipped() {
 		if (this.isOwnerLoggedIn()) {
 			// Owner is logged in, check equipment inventory for ring of gathering
-			ItemStack equippedRing = EquipmentHelper.getEquipment(EquipmentInventoryType.RING, this.player, ItemRegistry.RING_OF_GATHERING.asItem());
-			return !equippedRing.isEmpty();
+			return hasRingEquipped(this.player);
 		} else {
 			// Owner is logged out, use offline fallback
 			return this.hasRingEquipped;
@@ -121,7 +135,10 @@ public class RingOfGatheringData implements INBTSerializable<CompoundTag> {
 	}
 
 	public void setHasRingEquipped(boolean hasRingEquipped) {
-		this.hasRingEquipped = hasRingEquipped;
+		if (this.hasRingEquipped != hasRingEquipped) {
+			this.hasRingEquipped = hasRingEquipped;
+			this.markDirty();
+		}
 	}
 	// #endregion
 	
