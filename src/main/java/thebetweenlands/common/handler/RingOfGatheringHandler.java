@@ -10,6 +10,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
@@ -33,13 +34,18 @@ import thebetweenlands.common.world.storage.ringofgathering.v2.RingOfGatheringDa
 public class RingOfGatheringHandler {
 
 	public static void init() {
+		// TODO need to make sure hasRingEquipped is being respected
+		
 		NeoForge.EVENT_BUS.addListener(RingOfGatheringHandler::onServerTick);
 		NeoForge.EVENT_BUS.addListener(RingOfGatheringHandler::onWorldSave);
 		
 		NeoForge.EVENT_BUS.addListener(RingOfGatheringHandler::onEntityLoad);
 		NeoForge.EVENT_BUS.addListener(RingOfGatheringHandler::onEntityRemoved);
-		NeoForge.EVENT_BUS.addListener(RingOfGatheringHandler::onChunkSave);
-		NeoForge.EVENT_BUS.addListener(RingOfGatheringHandler::onPlayerSave);
+		// LOW: After NORMAL where it might be cancelled, but before LOWEST where things like resurrection simulacra take effect
+		NeoForge.EVENT_BUS.addListener(EventPriority.LOW, RingOfGatheringHandler::onEntityKilled);
+		
+//		NeoForge.EVENT_BUS.addListener(RingOfGatheringHandler::onChunkSave);
+//		NeoForge.EVENT_BUS.addListener(RingOfGatheringHandler::onPlayerSave);
 		
 		// Note: ChunkEvent.Load is called after that chunk's entities have been added to the world, so it's not super useful
 		
@@ -298,6 +304,8 @@ public class RingOfGatheringHandler {
 		// Update minion data (e.g. mark minion as unloaded)... probably
 		// Also, update minion last seen and minion NBT
 		
+		// TODO need to make sure hasRingEquipped is being respected
+		
 		final Level level = event.getLevel();
 		final Entity entity = event.getEntity();
 		final RingOfGatheringMinionData minionData;
@@ -403,6 +411,8 @@ public class RingOfGatheringHandler {
 	 * @param event
 	 */
 	public static void onEntityKilled(LivingDeathEvent event) {
+		if (event.isCanceled()) return;
+		
 		final Entity entity = event.getEntity();
 		final Level level = entity.level();
 		final RingOfGatheringMinionData minionData;
@@ -414,9 +424,45 @@ public class RingOfGatheringHandler {
 		}
 		
 		assert minionData.isValid() : "getMinionData postcondition";
+
+		RingOfGatheringData ownerData = RingOfGatheringStorageManager.getOwnerData(level, minionData);
+		MinionHolder minionHolder = ownerData.getMinionHolderOrNull(minionData.minionUuid());
 		
-		// Discard entity
-//		entity.discard();
+		if (minionHolder == null) {
+			TheBetweenlands.LOGGER.warn("Entity {} (marked as a generation {} minion {} of player {}) was killed in level {}, without ever having a minion entry created",
+				entity, minionData.minionGeneration(), minionData.minionUuid(), minionData.ownerUuid(), level);
+			return;
+		}
+
+		if (!minionHolder.isInitialized()) {
+			TheBetweenlands.LOGGER.warn("Entity {} (marked as a generation {} minion {} of player {}) was killed in level {}, without ever having its minion entry initialized",
+				entity, minionData.minionGeneration(), minionData.minionUuid(), minionData.ownerUuid(), level);
+			return;
+		}
+		
+		// If the minion is outdated, ignore
+		if (isOutdatedMinion(minionHolder, minionData)) {
+			return;
+		}
+
+		assert minionHolder.isValid() : "precondition";
+		
+		// TODO need to make sure hasRingEquipped is being respected
+		
+		// Get the loaded minion instance
+		IMinionInstance instance = minionHolder.getInstance();
+		
+		// Update the minion entry
+		instance.setStatus(MinionStatus.DEAD, minionData.minionGeneration());
+		instance.setPosition(level.dimension(), entity.chunkPosition());
+		instance.setEntityData(entity);
+		ownerData.markDirty();
+		
+		// Discard entity and prevent further event actions
+		event.setCanceled(true);
+		entity.discard();
+		
+		assert minionHolder.isValid() : "postcondition";
 	}
 	
 	public static void onChunkUnload(ChunkEvent.Unload event) {
