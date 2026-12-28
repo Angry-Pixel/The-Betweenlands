@@ -12,7 +12,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.common.util.INBTSerializable;
 import thebetweenlands.api.storage.IOfflinePlayerDataManager;
@@ -119,7 +119,7 @@ public class RingOfGatheringData implements INBTSerializable<CompoundTag> {
 	// #endregion
 	
 	// #region is ring equipped
-	public static boolean hasRingEquipped(Player player) {
+	public static boolean hasRingEquipped(Entity player) {
 		ItemStack equippedRing = EquipmentHelper.getEquipment(EquipmentInventoryType.RING, player, ItemRegistry.RING_OF_GATHERING.asItem());
 		return !equippedRing.isEmpty();
 	}

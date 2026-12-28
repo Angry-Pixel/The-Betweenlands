@@ -32,11 +32,12 @@ public class RingOfGatheringItem extends RingItem {
 	}
 	
 	@Override
-	public void onUnequip(ItemStack stack, Entity entity, Container inventory) {
+	public void postUnequip(ItemStack stack, Entity entity, Container inventory) {
+		// Has to be in postUnequip because they might have a second ring equipped
 		RingOfGatheringData ownerData = RingOfGatheringHandler.getPlayerData(entity.level(), entity);
 		
 		if (ownerData != null) {
-			ownerData.setHasRingEquipped(false);
+			ownerData.setHasRingEquipped(RingOfGatheringData.hasRingEquipped(entity));
 		}
 	}
 	
