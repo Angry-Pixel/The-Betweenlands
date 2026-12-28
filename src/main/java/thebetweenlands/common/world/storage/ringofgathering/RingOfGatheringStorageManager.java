@@ -2,6 +2,7 @@ package thebetweenlands.common.world.storage.ringofgathering;
 
 import java.util.Objects;
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
 
 import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
@@ -23,7 +24,15 @@ import thebetweenlands.common.world.storage.ringofgathering.instance.RingOfGathe
 public class RingOfGatheringStorageManager {
 	private final ServerLevel level;
 	private final MinecraftServer server;
+	/**
+	 * All of the loaded storage instances
+	 */
 	private final Object2ObjectMap<UUID, RingOfGatheringStorage> loadedStorage;
+	/**
+	 * Flag that is set when our world is saved.
+	 * On the next server tick, all alive minions are checked (in case they somehow unloaded without telling us).
+	 */
+	private boolean recheckAlive = false;
 	
 	/**
 	 * Creatres a new Ring of Gathering Storage Manager for the target server and its primary world.
@@ -222,19 +231,10 @@ public class RingOfGatheringStorageManager {
 	}
 	
 	/**
-	 * Gets the associated minion instance for a minion's data
-	 * @param minion
-	 * @return
+	 * Called at the start of every server tick
 	 */
-	public MinionInstance getOrCreateMinionInstance(RingOfGatheringMinionData minion) {
-		if (!minion.isValid()) {
-			return null;
-		}
+	public void onServerTick(BooleanSupplier hasIoTime) {
+		// TODO recheckAlive
 		
-		RingOfGatheringData ownerData = this.getOwnerData(minion.ownerUuid());
-		
-		// TODO once adding / getting minions is set up
-		
-		return null;
 	}
 }

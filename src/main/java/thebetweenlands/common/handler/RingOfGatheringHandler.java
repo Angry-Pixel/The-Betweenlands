@@ -2,6 +2,7 @@ package thebetweenlands.common.handler;
 
 import java.util.Objects;
 
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -15,6 +16,7 @@ import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.level.ChunkEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import thebetweenlands.common.TheBetweenlands;
 import thebetweenlands.common.component.entity.RingOfGatheringMinionData;
 import thebetweenlands.common.registries.AttachmentRegistry;
@@ -27,6 +29,8 @@ import thebetweenlands.common.world.storage.ringofgathering.instance.RingOfGathe
 public class RingOfGatheringHandler {
 
 	public static void init() {
+		NeoForge.EVENT_BUS.addListener(RingOfGatheringHandler::onServerTick);
+		
 		NeoForge.EVENT_BUS.addListener(RingOfGatheringHandler::onWorldSave);
 		NeoForge.EVENT_BUS.addListener(RingOfGatheringHandler::onEntityLoad);
 		NeoForge.EVENT_BUS.addListener(RingOfGatheringHandler::onEntityRemoval);
@@ -38,6 +42,18 @@ public class RingOfGatheringHandler {
 		// Player login / logout events
 		NeoForge.EVENT_BUS.addListener(RingOfGatheringHandler::onPlayerJoin);
 		NeoForge.EVENT_BUS.addListener(RingOfGatheringHandler::onPlayerLeave);
+	}
+	
+	/**
+	 * Calls {@link RingOfGatheringStorageManager#onServerTick(java.util.function.BooleanSupplier)} at the start of every server tick
+	 * @param event
+	 */
+	public static void onServerTick(ServerTickEvent.Pre event) {
+		RingOfGatheringStorageManager storageManager = RingOfGatheringStorageManager.getStorageManager(event.getServer());
+		
+		if (storageManager != null) {
+			storageManager.onServerTick(event::hasTime);
+		}
 	}
 	
 	/**
