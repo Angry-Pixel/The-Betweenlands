@@ -37,18 +37,20 @@ public class RingOfGatheringStorageManager {
 		assert this.isValid();
 	}
 	
-	// #region getter
+	// #region static accessors
 	/**
 	 * Gets the Ring of Gathering Storage Manager associated with this level's MinecraftServer
 	 * @param level
-	 * @return
-	 * @throws IllegalArgumentException if the level is a client-side level
+	 * @return {@code null} if the level is a client level; otherwise, returns the
+	 *         {@link RingOfGatheringStorageManager} instance attached to the server.
+	 * @throws NullPointerException if a server level has a {@code null} {@link LevelAccessor#getServer() server}
 	 * 
-	 * @requires !level.isClientSide()
+	 * @ensures  level.isClientSide() ==> \result == null
+	 * @ensures !level.isClientSide() ==> \result != null
 	 */
 	public static RingOfGatheringStorageManager getStorageManager(LevelAccessor level) {
 		if (level.isClientSide()) {
-			throw new IllegalArgumentException("The Ring of Gathering Storage Manager only exists on server levels");
+			return null;
 		}
 		
 		return BetweenlandsServer.getServer(level).getRingOfGatheringStorageManager();
@@ -56,43 +58,64 @@ public class RingOfGatheringStorageManager {
 
 	/**
 	 * Gets the Ring of Gathering Storage Manager associated with this MinecraftServer
-	 * @param level
-	 * @return
-	 * 
-	 * @requires !level.isClientSide()
+	 * @param server
+	 * @return the {@link RingOfGatheringStorageManager} instance attached to {@code server}
+	 * @throws NullPointerException if {@code server} is {@code null}
 	 */
 	public static RingOfGatheringStorageManager getStorageManager(MinecraftServer server) {
 		return BetweenlandsServer.getServer(server).getRingOfGatheringStorageManager();
 	}
 
 	/**
-	 * Gets the Storage Manager associated with this level's MinecraftServer,
-	 * and then the owner data for the minion identified by {@code minionData}
+	 * Gets the RoG data associated with the minion's owner,
+	 * from the Storage Manager attached to this level's server.
+	 * 
+	 * <p>
+	 * If the minion data is not {@link RingOfGatheringMinionData#isValid()} valid,
+	 * then this method will return {@code null}
+	 * </p>
+	 * 
 	 * @param level
 	 * @param minionData the minion data to get the owner for
-	 * @return
-	 * @throws IllegalArgumentException if the level is a client-side level
+	 * @return {@code null} if the level is a client level or the minion data is invalid;
+	 *         otherwise, returns the {@link RingOfGatheringData} instance associated 
+	 *         with this minion's owner.
+	 * @throws NullPointerException if a server level has a {@code null} {@link LevelAccessor#getServer() server}
+	 * @throws NullPointerException if {@code minionData} is {@code null}
 	 * 
-	 * @requires !level.isClientSide()
+	 * @ensures  level.isClientSide() ==> \result == null
+	 * @ensures !level.isClientSide() ==> \result != null
 	 */
 	public static RingOfGatheringData getOwnerData(LevelAccessor level, RingOfGatheringMinionData minionData) {
-		return getPlayerData(level, minionData.ownerUuid());
+		if (minionData.isValid()) {
+			return getPlayerData(level, minionData.ownerUuid());
+		} else {
+			return null;
+		}
 	}
 
 	/**
-	 * Gets the Storage Manager associated with this level's MinecraftServer,
-	 * and then the data for the player with uuid {@code uuid}
+	 * Gets the RoG data associated with the player uuid {@code uuid},
+	 * from the Storage Manager attached to this level's server.
 	 * @param level
-	 * @param uuid the player uuid to get the data for
-	 * @return
-	 * @throws IllegalArgumentException if the level is a client-side level
+	 * @param uuid  the uuid of the player to get the data for
+	 * @return {@code null} if the level is a client level; otherwise, returns the
+	 *         {@link RingOfGatheringData} instance associated with this uuid on this server.
+	 * @throws NullPointerException if a server level has a {@code null} {@link LevelAccessor#getServer()}
 	 * 
-	 * @requires !level.isClientSide()
+	 * @ensures  level.isClientSide() ==> \result == null
+	 * @ensures !level.isClientSide() ==> \result != null
 	 */
 	public static RingOfGatheringData getPlayerData(LevelAccessor level, UUID uuid) {
-		return getStorageManager(level).getOwnerData(uuid);
+		final RingOfGatheringStorageManager manager = getStorageManager(level);
+		
+		if (manager == null) {
+			return null;
+		} else {
+			return manager.getOwnerData(uuid);
+		}
 	}
-	// #endregion attachment creation
+	// #endregion static accessors
 	
 	private boolean isValid() {
 		assert !this.level.isClientSide();

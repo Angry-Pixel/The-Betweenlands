@@ -59,10 +59,10 @@ public class BetweenlandsServer {
 	// #region static accessors
 	/**
 	 * Gets the {@link BetweenlandsServer} instance associated with this level's {@link MinecraftServer}
-	 * @param level the server level to get the global server data for
-	 * @return {@code null} if the server is a client level, or the {@link BetweenlandsServer} instance
-	 *         attached to this level's server otherwise.
-	 * @throws NullPointerException if a server level has a {@code null} {@link LevelAccessor#getServer()}
+	 * @param level
+	 * @return {@code null} if the level is a client level; otherwise, returns the 
+	 *         {@link BetweenlandsServer} instance attached to the server.
+	 * @throws NullPointerException if a server level has a {@code null} {@link LevelAccessor#getServer() server}
 	 * 
 	 * @ensures  level.isClientSide() ==> \result == null
 	 * @ensures !level.isClientSide() ==> \result != null
@@ -78,8 +78,8 @@ public class BetweenlandsServer {
 	/**
 	 * Gets the {@link BetweenlandsServer} instance associated with this {@link MinecraftServer}
 	 * @param server the server to get the global server data for
-	 * @return
-	 * @throws NullPointerException {@code server} is {@code null}
+	 * @return the {@link BetweenlandsServer} instance attached to {@code server}
+	 * @throws NullPointerException if {@code server} is {@code null}
 	 */
 	public static BetweenlandsServer getServer(MinecraftServer server) {
 		final ServerLevel level = getPrimaryLevel(Objects.requireNonNull(server));
