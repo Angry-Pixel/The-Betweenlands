@@ -58,6 +58,7 @@ public class RingOfGatheringData implements INBTSerializable<CompoundTag> {
 	
 	public RingOfGatheringData(UUID playerUUID) {
 		this.playerUUID = Objects.requireNonNull(playerUUID);
+		this.minionData = new Object2ObjectLinkedOpenHashMap<UUID, MinionHolder>();
 	}
 
 	// #region dirtiness
@@ -215,8 +216,9 @@ public class RingOfGatheringData implements INBTSerializable<CompoundTag> {
 	private static MinionHolder deserializeOrUpdateMinionHolder(Provider provider, CompoundTag nbt, Object2ObjectLinkedOpenHashMap<UUID, MinionHolder> oldMinionData) {
 		final UUID uuid = nbt.getUUID(MinionHolder.MINION_UUID_KEY);
 		
-		final MinionHolder minionHolder, oldMinionHolder;
-		if (oldMinionData != null && (oldMinionHolder = oldMinionData.get(uuid)) != null) {
+		final MinionHolder minionHolder;
+		final MinionHolder oldMinionHolder = oldMinionData.get(uuid);
+		if (oldMinionHolder != null) {
 			assert Objects.equals(oldMinionHolder.getUUID(), uuid);
 			
 			minionHolder = oldMinionHolder;

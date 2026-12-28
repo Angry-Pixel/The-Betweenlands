@@ -369,6 +369,16 @@ public class RingOfGatheringHandler {
 					}
 				}
 			}
+			case DISCARDED -> {
+				// When DISCARDED, the typical death event isn't usually called
+				// DISCARDED is caused by things like a creeper exploding or a warden digging away
+				if (oldMinionStatus != MinionStatus.DEAD) {
+					instance.setStatus(MinionStatus.DEAD, minionData.minionGeneration());
+					instance.setPosition(level.dimension(), entity.chunkPosition());
+					instance.setEntityData(entity);
+					ownerData.markDirty();
+				}
+			}
 			case CHANGED_DIMENSION -> {
 				if (oldMinionStatus == MinionStatus.ALIVE && instance.hasPosition()) {
 					IMinionPosition position = instance.getPosition();
@@ -385,21 +395,13 @@ public class RingOfGatheringHandler {
 				instance.setEntityData(entity);
 				ownerData.markDirty();
 			}
-			case UNLOADED_TO_CHUNK, UNLOADED_WITH_PLAYER -> {
+			// null, UNLOADED_TO_CHUNK, UNLOADED_WITH_PLAYER
+			// null comes up when the entire world is closed (e.g. Save and Quit in Singleplayer)
+			case null, default -> {
 				instance.setStatus(MinionStatus.UNLOADED, minionData.minionGeneration());
 				instance.setPosition(level.dimension(), entity.chunkPosition());
 				instance.setEntityData(entity);
 				ownerData.markDirty();
-			}
-			case DISCARDED -> {
-				// When DISCARDED, the typical death event isn't usually called
-				// DISCARDED is caused by things like a creeper exploding or a warden digging away
-				if (oldMinionStatus != MinionStatus.DEAD) {
-					instance.setStatus(MinionStatus.DEAD, minionData.minionGeneration());
-					instance.setPosition(level.dimension(), entity.chunkPosition());
-					instance.setEntityData(entity);
-					ownerData.markDirty();
-				}
 			}
 		}
 		
