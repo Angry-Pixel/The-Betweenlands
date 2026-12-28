@@ -9,6 +9,7 @@ import net.neoforged.neoforge.attachment.IAttachmentHolder;
 import thebetweenlands.api.storage.IOfflinePlayerDataManager;
 import thebetweenlands.common.registries.AttachmentRegistry;
 import thebetweenlands.common.world.storage.offline.OfflinePlayerManagerImpl;
+import thebetweenlands.common.world.storage.ringofgathering.RingOfGatheringStorageManager;
 
 /**
  * Attached to the primary level of a {@link MinecraftServer} instance.
@@ -25,6 +26,7 @@ public class BetweenlandsServer {
 	private final MinecraftServer server;
 	
 	private final IOfflinePlayerDataManager offlinePlayerDataManager;
+	private final RingOfGatheringStorageManager ringOfGatheringStorageManager;
 	
 	// #region construction
 	private BetweenlandsServer(ServerLevel level) {
@@ -35,6 +37,7 @@ public class BetweenlandsServer {
 		this.server = server;
 		
 		this.offlinePlayerDataManager = new OfflinePlayerManagerImpl(server);
+		this.ringOfGatheringStorageManager = new RingOfGatheringStorageManager(level, server);
 	}
 	
 	/**
@@ -113,6 +116,13 @@ public class BetweenlandsServer {
 	public boolean isStorageLevel(LevelAccessor level) {
 		return level == this.level;
 	}
+
+	/**
+	 * {@return the server level that this is attached to}
+	 */
+	public ServerLevel getServerLevel() {
+		return this.level;
+	}
 	
 	/**
 	 * {@return the Minecraft Server that this is attached to}
@@ -126,6 +136,13 @@ public class BetweenlandsServer {
 	 */
 	public IOfflinePlayerDataManager getOfflinePlayerDataManager() {
 		return this.offlinePlayerDataManager;
+	}
+	
+	/**
+	 * {@return the ring of gathering storage manager for this server}
+	 */
+	public RingOfGatheringStorageManager getRingOfGatheringStorageManager() {
+		return this.ringOfGatheringStorageManager;
 	}
 	
 }

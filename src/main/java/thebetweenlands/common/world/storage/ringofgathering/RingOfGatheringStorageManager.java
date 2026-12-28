@@ -9,9 +9,8 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.storage.DimensionDataStorage;
-import net.neoforged.neoforge.attachment.IAttachmentHolder;
 import thebetweenlands.common.component.entity.RingOfGatheringMinionData;
-import thebetweenlands.common.registries.AttachmentRegistry;
+import thebetweenlands.common.component.level.BetweenlandsServer;
 import thebetweenlands.common.world.storage.ringofgathering.instance.MinionHolder;
 import thebetweenlands.common.world.storage.ringofgathering.instance.MinionInstance;
 import thebetweenlands.common.world.storage.ringofgathering.instance.RingOfGatheringData;
@@ -26,32 +25,21 @@ public class RingOfGatheringStorageManager {
 	private final MinecraftServer server;
 	private final Object2ObjectMap<UUID, RingOfGatheringStorage> loadedStorage;
 	
-	private RingOfGatheringStorageManager(ServerLevel level) {
+	/**
+	 * Creatres a new Ring of Gathering Storage Manager for the target server and its primary world.
+	 */
+	public RingOfGatheringStorageManager(ServerLevel level, MinecraftServer server) {
 		this.level  = Objects.requireNonNull(level);
-		this.server = Objects.requireNonNull(level.getServer());
+		this.server = Objects.requireNonNull(server);
 		
 		this.loadedStorage = new Object2ObjectOpenHashMap<UUID, RingOfGatheringStorage>();
 		
 		assert this.isValid();
 	}
 	
-	// #region attachment creation
+	// #region getter
 	/**
-	 * Creates a new Ring of Gathering Storage Manager for the target, if and only if it's the {@link MinecraftServer#overworld primary level} of a {@link MinecraftServer}
-	 * @param level
-	 * @return
-	 */
-	public static RingOfGatheringStorageManager create(IAttachmentHolder attachmentHolder) {
-		// "If the holder is of the wrong type, the constructor should throw an exception."
-		if (!(attachmentHolder instanceof ServerLevel level) || level != getPrimaryLevel(level)) {
-			throw new IllegalArgumentException("The Ring of Gathering Storage Manager may only be attached to the primary world of a server");
-		}
-		
-		return new RingOfGatheringStorageManager(level);
-	}
-
-	/**
-	 * Gets the Storage Manager associated with this level's MinecraftServer
+	 * Gets the Ring of Gathering Storage Manager associated with this level's MinecraftServer
 	 * @param level
 	 * @return
 	 * @throws IllegalArgumentException if the level is a client-side level
@@ -63,9 +51,18 @@ public class RingOfGatheringStorageManager {
 			throw new IllegalArgumentException("The Ring of Gathering Storage Manager only exists on server levels");
 		}
 		
-		ServerLevel primaryLevel = getPrimaryLevel(level);
-		
-		return primaryLevel.getData(AttachmentRegistry.RING_OF_GATHERING_MANAGER);
+		return BetweenlandsServer.getServer(level).getRingOfGatheringStorageManager();
+	}
+
+	/**
+	 * Gets the Ring of Gathering Storage Manager associated with this MinecraftServer
+	 * @param level
+	 * @return
+	 * 
+	 * @requires !level.isClientSide()
+	 */
+	public static RingOfGatheringStorageManager getStorageManager(MinecraftServer server) {
+		return BetweenlandsServer.getServer(server).getRingOfGatheringStorageManager();
 	}
 
 	/**
@@ -95,28 +92,21 @@ public class RingOfGatheringStorageManager {
 	public static RingOfGatheringData getPlayerData(LevelAccessor level, UUID uuid) {
 		return getStorageManager(level).getOwnerData(uuid);
 	}
-	
-	/**
-	 * Gets the server's primary level from a regular server level
-	 * @param level
-	 * @return
-	 * 
-	 * @requires !level.isClientSide()
-	 */
-	private static ServerLevel getPrimaryLevel(LevelAccessor level) {
-		return level.getServer().overworld();
-	}
 	// #endregion attachment creation
 	
 	private boolean isValid() {
 		assert !this.level.isClientSide();
-		assert this.level == this.server.overworld();
-		assert this.level == getPrimaryLevel(this.level);
+		
+		final BetweenlandsServer blServer = BetweenlandsServer.getServer(this.level);
+		final BetweenlandsServer blServer2 = BetweenlandsServer.getServer(this.server);
+		
+		assert blServer == blServer2;
+		assert this.level == blServer.getServerLevel();
 		
 		return (
 			!this.level.isClientSide() &&
-			this.level == this.server.overworld() &&
-			this.level == getPrimaryLevel(this.level)
+			blServer == blServer2 &&
+			this.level == blServer.getServerLevel()
 		);
 	}
 	

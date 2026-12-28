@@ -25,7 +25,6 @@ import thebetweenlands.common.component.entity.equipment.EquipmentDataSerializer
 import thebetweenlands.common.component.level.BetweenlandsServer;
 import thebetweenlands.common.world.storage.BetweenlandsWorldStorage;
 import thebetweenlands.common.world.storage.WorldStorageSerializer;
-import thebetweenlands.common.world.storage.ringofgathering.RingOfGatheringStorageManager;
 
 //TODO much like data components, consider making attachments immutable objects (records)
 //blessing is already done
@@ -52,6 +51,4 @@ public class AttachmentRegistry {
 	public static final DeferredHolder<AttachmentType<?>, AttachmentType<BetweenlandsWorldStorage>> WORLD_STORAGE = ATTACHMENT_TYPES.register("world_storage", () -> AttachmentType.builder(BetweenlandsWorldStorage::create).serialize(new WorldStorageSerializer()).sync(new WorldStorageSerializer()).copyHandler(BetweenlandsWorldStorage::copy).build());
 	// We need a way to associate exactly one BetweenlandsServer with each MinecraftServer, and an attachment on the primary level seems to be the best way to do that
 	public static final DeferredHolder<AttachmentType<?>, AttachmentType<BetweenlandsServer>> BETWEENLANDS_SERVER_DATA = ATTACHMENT_TYPES.register("betweenlands_server", () -> AttachmentType.builder(BetweenlandsServer::create).build());
-	// We need a way to associate exactly one RingOfGatheringStorageManager with each MinecraftServer, and an attachment on the primary level seems to be the most efficient way to do that
-	public static final DeferredHolder<AttachmentType<?>, AttachmentType<RingOfGatheringStorageManager>> RING_OF_GATHERING_MANAGER = ATTACHMENT_TYPES.register("ring_of_gathering_manager", () -> AttachmentType.builder(RingOfGatheringStorageManager::create).build());
 }
