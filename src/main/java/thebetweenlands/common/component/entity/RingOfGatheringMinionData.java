@@ -10,13 +10,11 @@ import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import thebetweenlands.common.world.storage.ringofgathering.instance.MinionInstance;
-import thebetweenlands.common.world.storage.ringofgathering.instance.UnloadedMinionData;
+import thebetweenlands.common.world.storage.ringofgathering.v2.MinionInstance;
 
 /**
  * Minion data for the Ring of Gathering.
  * This data is attached to the <i>minion</i>, not the owner.
- * @see UnloadedMinionData
  * @see MinionInstance
  */
 public record RingOfGatheringMinionData(UUID ownerUuid, UUID minionUuid, long minionGeneration) {

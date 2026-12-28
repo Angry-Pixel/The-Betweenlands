@@ -1,5 +1,7 @@
 package thebetweenlands.common.entity.creature;
 
+import java.util.UUID;
+
 import org.jetbrains.annotations.Nullable;
 
 import net.minecraft.core.BlockPos;
@@ -8,6 +10,7 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -45,17 +48,25 @@ import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForgeMod;
 import net.neoforged.neoforge.entity.PartEntity;
+import thebetweenlands.common.component.entity.RingOfGatheringMinionData;
 import thebetweenlands.common.datagen.tags.BLBlockTagProvider;
 import thebetweenlands.common.entity.BLEntity;
 import thebetweenlands.common.entity.BLEntityWithSpawnRules;
 import thebetweenlands.common.entity.ai.goals.EmberlingFireBreathGoal;
 import thebetweenlands.common.entity.movement.EmberlingMoveControl;
 import thebetweenlands.common.entity.multipart.GenericPartEntity;
+import thebetweenlands.common.handler.RingOfGatheringHandler;
+import thebetweenlands.common.registries.AttachmentRegistry;
 import thebetweenlands.common.registries.BlockRegistry;
 import thebetweenlands.common.registries.FluidTypeRegistry;
 import thebetweenlands.common.registries.ItemRegistry;
 import thebetweenlands.common.registries.ParticleRegistry;
 import thebetweenlands.common.registries.SoundRegistry;
+import thebetweenlands.common.world.storage.ringofgathering.RingOfGatheringStorageManager;
+import thebetweenlands.common.world.storage.ringofgathering.v2.MinionHolder;
+import thebetweenlands.common.world.storage.ringofgathering.v2.MinionInstance;
+import thebetweenlands.common.world.storage.ringofgathering.v2.MinionStatus;
+import thebetweenlands.common.world.storage.ringofgathering.v2.RingOfGatheringData;
 
 public class Emberling extends TamableAnimal implements BLEntity, Enemy, BLEntityWithSpawnRules <Emberling> {
 
@@ -348,6 +359,51 @@ public class Emberling extends TamableAnimal implements BLEntity, Enemy, BLEntit
 		} else {
 			this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(30.0D);
 			this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(2.0D);
+		}
+	}
+	
+	@Override
+	public void setOwnerUUID(UUID uuid) {
+		super.setOwnerUUID(uuid);
+
+		final UUID newUUID = this.getOwnerUUID();
+		final RingOfGatheringMinionData minionData;
+		if (newUUID != null && (minionData = RingOfGatheringHandler.getMinionData(this)) != null && !newUUID.equals(minionData.ownerUuid())) {
+			// TODO remove old ring of recruitment entry
+			final UUID ownerUUID = minionData.ownerUuid();
+		}
+	}
+	
+	@Override
+	public void tame(Player player) {
+		super.tame(player);
+		if (!this.hasData(AttachmentRegistry.RING_OF_GATHERING_MINION_DATA) && player instanceof ServerPlayer serverplayer) {
+			// Add a new ring of recruitment entry
+			final UUID playerUUID = serverplayer.getUUID();
+			final UUID minionUUID = this.getUUID();
+			
+			// Create our data for us
+			RingOfGatheringMinionData minionData = new RingOfGatheringMinionData(playerUUID, minionUUID, 0);
+			
+			// Get player ring of gathering data
+			RingOfGatheringData ownerData = RingOfGatheringStorageManager.getPlayerData(serverplayer.level(), playerUUID);
+			
+			// New minion entry
+			MinionHolder minionHolder = MinionHolder.uninitialized(this.getUUID());
+			MinionInstance instance = MinionInstance.builder(MinionStatus.ALIVE, minionUUID, 0)
+				.setEntityData(this)
+				.setPosition(this.level().dimension(), this.chunkPosition())
+				.build();
+			
+			// Initialize new minion instance
+			minionHolder.initialize(instance);
+			
+			// Mark ourselves as a minion
+			this.setData(AttachmentRegistry.RING_OF_GATHERING_MINION_DATA, minionData);
+			
+			// Set minion holder and mark dirty
+			ownerData.setMinionHolder(minionUUID, minionHolder);
+			ownerData.markDirty();
 		}
 	}
 
