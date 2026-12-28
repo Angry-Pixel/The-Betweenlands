@@ -152,6 +152,19 @@ public final class MinionInstanceV2 implements INBTSerializable<CompoundTag>, IM
 
 	// #region constructor
 	/**
+	 * Attempts to deserialize a new minion instance from NBT
+	 * @param provider
+	 * @param tag
+	 */
+	private MinionInstanceV2(Provider provider, CompoundTag tag) {
+		this.uuid = Objects.requireNonNull(tag.getUUID(MINION_UUID_KEY));
+		
+		this.deserializeNBT(provider, tag);
+		
+		assert this.isValid();
+	}
+	
+	/**
 	 * Constructs a new initialized minion instance
 	 * @param uuid
 	 */
@@ -179,6 +192,18 @@ public final class MinionInstanceV2 implements INBTSerializable<CompoundTag>, IM
 		this.serialized.updateStatus(status);
 		this.serialized.updateEntityType(entityTypeKey);
 		this.serialized.updateDimension(dimension);
+		
+		assert this.isValid();
+	}
+
+	/**
+	 * Attempts to deserialize a new minion instance from NBT
+	 * @param provider
+	 * @param tag
+	 * @returns a new Minion Instance
+	 */
+	public static MinionInstanceV2 deserialize(Provider provider, CompoundTag tag) {
+		return new MinionInstanceV2(provider, tag);
 	}
 	// #endregion constructor
 

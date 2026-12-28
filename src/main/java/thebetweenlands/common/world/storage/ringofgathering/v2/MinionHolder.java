@@ -6,7 +6,11 @@ import java.util.UUID;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
-public final class MinionHolder {
+import net.minecraft.core.HolderLookup.Provider;
+import net.minecraft.nbt.CompoundTag;
+import net.neoforged.neoforge.common.util.INBTSerializable;
+
+public final class MinionHolder implements INBTSerializable<CompoundTag> {
 	public static final String MINION_UUID_KEY = "uuid";
 
 	// #region fields
@@ -117,4 +121,25 @@ public final class MinionHolder {
 		return this.isInitialized() && this.minionInstance.canSaveToFile();
 	}
 	// #endregion
+
+	// #region serialization
+	@Override
+	@Nonnull
+	public CompoundTag serializeNBT(Provider provider) {
+		if (this.isInitialized()) {
+			return this.minionInstance.serializeNBT(provider);
+		} else {
+			throw new IllegalStateException("Attempt to serialize an unserializable minion holder");
+		}
+	}
+
+	@Override
+	public void deserializeNBT(Provider provider, CompoundTag nbt) {
+		if (this.isInitialized()) {
+			this.minionInstance.deserializeNBT(provider, nbt);
+		} else {
+			this.minionInstance = MinionInstanceV2.deserialize(provider, nbt);
+		}
+	}
+	// #endregion serialization
 }

@@ -223,7 +223,7 @@ public class RingOfGatheringHandler {
 			return;
 		}
 		
-		RingOfGatheringMinionData minionData = entity.getData(AttachmentRegistry.RING_OF_GATHERING_MINION_DATA);
+		RingOfGatheringMinionData minionData = getMinionData(entity);
 		
 		assert minionData.isValid() : "isMinion postcondition";
 		
