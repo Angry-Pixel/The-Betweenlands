@@ -17,6 +17,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.VisibleForDebug;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.ChunkPos;
@@ -208,6 +209,7 @@ public final class MinionInstanceV2 implements INBTSerializable<CompoundTag>, IM
 	// #endregion constructor
 
 	// #region class invariant
+	@VisibleForDebug
 	public boolean isValid() {
 		Objects.requireNonNull(this.status);
 		Objects.requireNonNull(this.uuid);
@@ -539,8 +541,9 @@ public final class MinionInstanceV2 implements INBTSerializable<CompoundTag>, IM
 		 * Sets the entity type and entity NBT from an existing entity
 		 * 
 		 * @param entity the entity to load the data from
+		 * @return {@code this}
 		 */
-		public void setEntityData(@Nonnull Entity entity) {
+		public Builder setEntityData(@Nonnull Entity entity) {
 			if (this.completed) {
 				throw new IllegalStateException("Attempt to update a completed builder");
 			}
@@ -555,6 +558,8 @@ public final class MinionInstanceV2 implements INBTSerializable<CompoundTag>, IM
 			
 			// Update entity NBT
 			this.entityNBT = Objects.requireNonNull(entity.saveWithoutId(new CompoundTag()));
+			
+			return this;
 		}
 
 		/**
@@ -564,10 +569,11 @@ public final class MinionInstanceV2 implements INBTSerializable<CompoundTag>, IM
 		 * 
 		 * @param entityType the new entity type
 		 * @param entityNBT  the new entity nbt
+		 * @return {@code this}
 		 * 
 		 * @requires entityType.value() != null && entityType.getKey() != null
 		 */
-		public void setEntityData(@Nonnull Holder<EntityType<?>> entityType, @Nonnull CompoundTag entityNBT) {
+		public Builder setEntityData(@Nonnull Holder<EntityType<?>> entityType, @Nonnull CompoundTag entityNBT) {
 			if (this.completed) {
 				throw new IllegalStateException("Attempt to update a completed builder");
 			}
@@ -576,6 +582,8 @@ public final class MinionInstanceV2 implements INBTSerializable<CompoundTag>, IM
 			this.entityTypeKey = entityType.getKey();
 			
 			this.entityNBT = entityNBT.copy();
+			
+			return this;
 		}
 
 		/**
@@ -583,14 +591,17 @@ public final class MinionInstanceV2 implements INBTSerializable<CompoundTag>, IM
 		 * 
 		 * @param dimension the new dimension key
 		 * @param chunkPos  the new chunk position
+		 * @return {@code this}
 		 */
-		public void setPosition(@Nonnull ResourceKey<Level> dimension, @Nonnull ChunkPos chunkPos) {
+		public Builder setPosition(@Nonnull ResourceKey<Level> dimension, @Nonnull ChunkPos chunkPos) {
 			if (this.completed) {
 				throw new IllegalStateException("Attempt to update a completed builder");
 			}
 			
 			this.dimensionKey = dimension;
 			this.chunkPos     = chunkPos;
+			
+			return this;
 		}
 
 		/**

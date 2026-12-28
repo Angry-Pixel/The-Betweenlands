@@ -8,6 +8,7 @@ import javax.annotation.Nullable;
 
 import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.util.VisibleForDebug;
 import net.neoforged.neoforge.common.util.INBTSerializable;
 
 public final class MinionHolder implements INBTSerializable<CompoundTag> {
@@ -52,13 +53,16 @@ public final class MinionHolder implements INBTSerializable<CompoundTag> {
 	 * Class invariant
 	 * @return
 	 */
-	private boolean isValid() {
+	@VisibleForDebug
+	public boolean isValid() {
 		Objects.requireNonNull(this.uuid);
 		
 		if (this.isInitialized()) {
 			Objects.requireNonNull(this.minionInstance);
 			
 			assert Objects.equals(this.uuid, this.minionInstance.getMinionId().getUUID());
+			
+			assert this.minionInstance.isValid();
 		} else {
 			assert this.minionInstance == null;
 		}
