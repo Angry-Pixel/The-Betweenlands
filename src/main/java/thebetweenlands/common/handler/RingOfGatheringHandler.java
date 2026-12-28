@@ -22,8 +22,8 @@ import thebetweenlands.common.component.entity.RingOfGatheringMinionData;
 import thebetweenlands.common.registries.AttachmentRegistry;
 import thebetweenlands.common.world.storage.ringofgathering.RingOfGatheringStorageManager;
 import thebetweenlands.common.world.storage.ringofgathering.v2.MinionHolder;
-import thebetweenlands.common.world.storage.ringofgathering.v2.MinionInstanceV2;
-import thebetweenlands.common.world.storage.ringofgathering.v2.MinionStatusV2;
+import thebetweenlands.common.world.storage.ringofgathering.v2.MinionInstance;
+import thebetweenlands.common.world.storage.ringofgathering.v2.MinionStatus;
 import thebetweenlands.common.world.storage.ringofgathering.v2.RingOfGatheringData;
 
 public class RingOfGatheringHandler {
@@ -146,31 +146,31 @@ public class RingOfGatheringHandler {
 	}
 	// #endregion helper methods
 	
-	private static MinionStatusV2 getStatus(Entity entity) {
+	private static MinionStatus getStatus(Entity entity) {
 		final boolean isRemoved = entity.isRemoved();
 		final boolean isAlive   = entity.isAlive();
 		if (!isRemoved && !isAlive) {
 			// Not removed, not alive: dying
-			return MinionStatusV2.DEAD;
+			return MinionStatus.DEAD;
 		} else if (!isRemoved && isAlive) {
 			// Not removed, still alive: alive
-			return MinionStatusV2.ALIVE;
+			return MinionStatus.ALIVE;
 		} else if (isRemoved && isAlive) {
 			// This usually doesn't come up because being removed from the level usually makes isAlive return false
-			return MinionStatusV2.UNLOADED;
+			return MinionStatus.UNLOADED;
 		} else {
 			switch (entity.getRemovalReason()) {
 				case KILLED, DISCARDED -> {
 					// LivingEntity does on-death effects when DISCARDED
-					return MinionStatusV2.DEAD;
+					return MinionStatus.DEAD;
 				}
 				case CHANGED_DIMENSION, UNLOADED_TO_CHUNK, UNLOADED_WITH_PLAYER -> {
 					// UNLOADED
-					return MinionStatusV2.UNLOADED;
+					return MinionStatus.UNLOADED;
 				}
 				default -> {
 					// Going to assume UNLOADED is the default
-					return MinionStatusV2.UNLOADED;
+					return MinionStatus.UNLOADED;
 				}
 			}
 		}
@@ -196,10 +196,10 @@ public class RingOfGatheringHandler {
 		assert !minionHolder.isInitialized() && minionHolder.isValid() : "precondition";
 		assert Objects.equals(minionData.minionUuid(), minionHolder.getUUID()) : "precondition";
 		
-		MinionStatusV2 status = getStatus(entity);
+		MinionStatus status = getStatus(entity);
 		
 		// Create a new minion instance
-		MinionInstanceV2 minionInstance = MinionInstanceV2.builder(status, minionData.minionUuid(), minionData.minionGeneration())
+		MinionInstance minionInstance = MinionInstance.builder(status, minionData.minionUuid(), minionData.minionGeneration())
 		                                  .setEntityData(entity)
 		                                  .setPosition(level.dimension(), entity.chunkPosition())
 		                                  .build();

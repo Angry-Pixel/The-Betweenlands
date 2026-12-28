@@ -25,7 +25,7 @@ import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.common.util.INBTSerializable;
 import thebetweenlands.common.TheBetweenlands;
 
-public final class MinionInstanceV2 implements INBTSerializable<CompoundTag>, IMinionInstance, IMinionId {
+public final class MinionInstance implements INBTSerializable<CompoundTag>, IMinionInstance, IMinionId {
 
 	// #region fields
 
@@ -33,12 +33,12 @@ public final class MinionInstanceV2 implements INBTSerializable<CompoundTag>, IM
 	// These fields are critical for identifying a minion
 	/**
 	 * The minion's current status.<br>
-	 * {@link MinionStatusV2#ALIVE} is serialized as {@link MinionStatusV2#UNLOADED}.
+	 * {@link MinionStatus#ALIVE} is serialized as {@link MinionStatus#UNLOADED}.
 	 * 
 	 * <p>Additionally: If any minion is alive, then the owner's recruitment data is kept in memory even if they aren't online</p>
 	 */
 	@Nonnull
-	private MinionStatusV2 status;
+	private MinionStatus status;
 
 	/**
 	 * The minion's UUID. This is different to an entity's UUID.
@@ -119,17 +119,17 @@ public final class MinionInstanceV2 implements INBTSerializable<CompoundTag>, IM
 	private final IMinionEntityData entityDataAccessor = new IMinionEntityData() {
 		@Override
 		public ResourceKey<EntityType<?>> getEntityTypeKey() {
-			return MinionInstanceV2.this.entityTypeKey;
+			return MinionInstance.this.entityTypeKey;
 		}
 		
 		@Override
 		public EntityType<?> getEntityType() {
-			return MinionInstanceV2.this.entityType;
+			return MinionInstance.this.entityType;
 		}
 		
 		@Override
 		public CompoundTag getEntityNBT() {
-			return MinionInstanceV2.this.entityNBT;
+			return MinionInstance.this.entityNBT;
 		}
 	};
 
@@ -138,12 +138,12 @@ public final class MinionInstanceV2 implements INBTSerializable<CompoundTag>, IM
 	private final IMinionPosition positionAccessor = new IMinionPosition() {
 		@Override
 		public ResourceKey<Level> getDimensionKey() {
-			return MinionInstanceV2.this.dimensionKey;
+			return MinionInstance.this.dimensionKey;
 		}
 		
 		@Override
 		public ChunkPos getChunkPosition() {
-			return MinionInstanceV2.this.chunkPos;
+			return MinionInstance.this.chunkPos;
 		}
 	};
 	
@@ -157,7 +157,7 @@ public final class MinionInstanceV2 implements INBTSerializable<CompoundTag>, IM
 	 * @param provider
 	 * @param tag
 	 */
-	private MinionInstanceV2(Provider provider, CompoundTag tag) {
+	private MinionInstance(Provider provider, CompoundTag tag) {
 		this.uuid = Objects.requireNonNull(tag.getUUID(MINION_UUID_KEY));
 		
 		this.deserializeNBT(provider, tag);
@@ -169,8 +169,8 @@ public final class MinionInstanceV2 implements INBTSerializable<CompoundTag>, IM
 	 * Constructs a new initialized minion instance
 	 * @param uuid
 	 */
-	private MinionInstanceV2(
-		@Nonnull MinionStatusV2 status, @Nonnull UUID uuid, long generation,
+	private MinionInstance(
+		@Nonnull MinionStatus status, @Nonnull UUID uuid, long generation,
 		@Nullable ResourceKey<EntityType<?>> entityTypeKey, @Nullable EntityType<?> entityType, @Nullable CompoundTag entityNBT,
 		@Nullable ResourceKey<Level> dimension, @Nullable ChunkPos chunkPos
 	) {
@@ -203,8 +203,8 @@ public final class MinionInstanceV2 implements INBTSerializable<CompoundTag>, IM
 	 * @param tag
 	 * @returns a new Minion Instance
 	 */
-	public static MinionInstanceV2 deserialize(Provider provider, CompoundTag tag) {
-		return new MinionInstanceV2(provider, tag);
+	public static MinionInstance deserialize(Provider provider, CompoundTag tag) {
+		return new MinionInstance(provider, tag);
 	}
 	// #endregion constructor
 
@@ -244,7 +244,7 @@ public final class MinionInstanceV2 implements INBTSerializable<CompoundTag>, IM
 	// #region IMinionId implementation
 	@Nonnull
 	@Override
-	public MinionStatusV2 getStatus() {
+	public MinionStatus getStatus() {
 		return this.status;
 	}
 
@@ -271,11 +271,11 @@ public final class MinionInstanceV2 implements INBTSerializable<CompoundTag>, IM
 	}
 
 	@Override
-	public void setStatus(MinionStatusV2 status, long generation) {
+	public void setStatus(MinionStatus status, long generation) {
 		Objects.requireNonNull(status);
 		
 		// Prevent illegal status updates
-		if (this.status != MinionStatusV2.INVALID && status == MinionStatusV2.INVALID) {
+		if (this.status != MinionStatus.INVALID && status == MinionStatus.INVALID) {
 			throw new IllegalStateException("Cannot set the status of a valid minion entry to INVALID");
 		}
 		
@@ -437,7 +437,7 @@ public final class MinionInstanceV2 implements INBTSerializable<CompoundTag>, IM
 		
 		// Deserialize status
 		String statusStr = tag.getString("status");
-		this.status = MinionStatusV2.deserialized(statusStr, MinionStatusV2.INVALID);
+		this.status = MinionStatus.deserialized(statusStr, MinionStatus.INVALID);
 		this.serialized.statusStr = statusStr;
 		
 		// Deserialize generation
@@ -490,7 +490,7 @@ public final class MinionInstanceV2 implements INBTSerializable<CompoundTag>, IM
 	}
 	
 	public boolean canSaveToFile() {
-		if (this.status == MinionStatusV2.INVALID && this.serialized.statusStr == null) {
+		if (this.status == MinionStatus.INVALID && this.serialized.statusStr == null) {
 			// There is no way status can be serialized
 			return false;
 		}
@@ -509,13 +509,13 @@ public final class MinionInstanceV2 implements INBTSerializable<CompoundTag>, IM
 	 * 
 	 * @requires status != MinionStatusV2.INVALID
 	 */
-	public static Builder builder(MinionStatusV2 status, UUID uuid, long generation) {
+	public static Builder builder(MinionStatus status, UUID uuid, long generation) {
 		return new Builder(status, uuid, generation);
 	}
 	
 	public static final class Builder {
 
-		private final MinionStatusV2 status;
+		private final MinionStatus status;
 		private final UUID uuid;
 		private final long generation;
 
@@ -528,8 +528,8 @@ public final class MinionInstanceV2 implements INBTSerializable<CompoundTag>, IM
 		
 		private boolean completed = false;
 		
-		private Builder(MinionStatusV2 status, UUID uuid, long generation) {
-			if (status == MinionStatusV2.INVALID) {
+		private Builder(MinionStatus status, UUID uuid, long generation) {
+			if (status == MinionStatus.INVALID) {
 				throw new IllegalArgumentException("Cannot build a loaded minion entry with a status of INVALID");
 			}
 			this.status = Objects.requireNonNull(status);
@@ -609,7 +609,7 @@ public final class MinionInstanceV2 implements INBTSerializable<CompoundTag>, IM
 		 * <p>After this is called, this builder cannot be reused</p>
 		 * @return
 		 */
-		public MinionInstanceV2 build() {
+		public MinionInstance build() {
 			return this.build(false);
 		}
 
@@ -619,7 +619,7 @@ public final class MinionInstanceV2 implements INBTSerializable<CompoundTag>, IM
 		 * <p>If this is called without {@code reuse == true}, this builder cannot be reused</p>
 		 * @return
 		 */
-		public MinionInstanceV2 build(boolean reuse) {
+		public MinionInstance build(boolean reuse) {
 			if (this.completed) {
 				throw new IllegalStateException("Attempt to build a MinionInstance from a completed builder");
 			}
@@ -632,7 +632,7 @@ public final class MinionInstanceV2 implements INBTSerializable<CompoundTag>, IM
 				this.completed = true;
 			}
 			
-			return new MinionInstanceV2(
+			return new MinionInstance(
 				this.status, this.uuid, this.generation,
 				this.entityTypeKey, this.entityType, entityNBT,
 				this.dimensionKey, this.chunkPos
@@ -650,13 +650,13 @@ public final class MinionInstanceV2 implements INBTSerializable<CompoundTag>, IM
 		private String entityTypeStr = null;
 		private String dimensionStr  = null;
 
-		private static String getStatusString(@Nonnull MinionStatusV2 status) {
+		private static String getStatusString(@Nonnull MinionStatus status) {
 			Objects.requireNonNull(status);
 
 			switch (status) {
 				case ALIVE -> {
 					// ALIVE is serialized as UNLOADED
-					return MinionStatusV2.UNLOADED.getSerializedName();
+					return MinionStatus.UNLOADED.getSerializedName();
 				}
 				case INVALID -> {
 					// INVALID means we tried deserializing a status string that we do not recognize,
@@ -680,7 +680,7 @@ public final class MinionInstanceV2 implements INBTSerializable<CompoundTag>, IM
 			this.dimensionStr  = null;
 		}
 		
-		private String updateStatus(@Nonnull MinionStatusV2 status) {
+		private String updateStatus(@Nonnull MinionStatus status) {
 			String statusString = getStatusString(status);
 			
 			if (statusString != null) {
@@ -690,7 +690,7 @@ public final class MinionInstanceV2 implements INBTSerializable<CompoundTag>, IM
 				// which should be contained in this.statusStr
 				// However, it is illegal to become INVALID outside of deserialization (which calls reset())
 				// so the previous string cannot be a known status (i.e. "unloaded" or "dead")
-				assert MinionStatusV2.deserialized(this.statusStr, null) == null;
+				assert MinionStatus.deserialized(this.statusStr, null) == null;
 			}
 			
 			return statusString;

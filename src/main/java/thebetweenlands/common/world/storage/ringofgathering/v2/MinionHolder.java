@@ -23,7 +23,7 @@ public final class MinionHolder implements INBTSerializable<CompoundTag> {
 	/**
 	 * Minion data instance
 	 */
-	private MinionInstanceV2 minionInstance;
+	private MinionInstance minionInstance;
 	// #endregion
 
 	// #region construction
@@ -89,7 +89,7 @@ public final class MinionHolder implements INBTSerializable<CompoundTag> {
 	 * @requires this.isValid()
 	 * @ensures this.isValid()
 	 */
-	public void initialize(MinionInstanceV2 minionInstance) {
+	public void initialize(MinionInstance minionInstance) {
 		assert this.isValid();
 		
 		if (this.isInitialized()) {
@@ -142,7 +142,7 @@ public final class MinionHolder implements INBTSerializable<CompoundTag> {
 		if (this.isInitialized()) {
 			this.minionInstance.deserializeNBT(provider, nbt);
 		} else {
-			this.minionInstance = MinionInstanceV2.deserialize(provider, nbt);
+			this.minionInstance = MinionInstance.deserialize(provider, nbt);
 		}
 	}
 	// #endregion serialization
