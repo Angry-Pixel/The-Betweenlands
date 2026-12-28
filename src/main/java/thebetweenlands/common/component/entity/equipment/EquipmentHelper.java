@@ -174,6 +174,10 @@ public class EquipmentHelper {
 					}
 
 					inv.setItem(i, ItemStack.EMPTY);
+
+					if (stack.getItem() instanceof RadialMenuEquippable equippable) {
+						equippable.postUnequip(stack, target, inv);
+					}
 					return stack;
 				}
 			}
@@ -212,6 +216,10 @@ public class EquipmentHelper {
 
 			inv.setItem(slot, ItemStack.EMPTY);
 
+			if (!stack.isEmpty() && stack.getItem() instanceof RadialMenuEquippable equippable) {
+				equippable.postUnequip(stack, target, inv);
+			}
+			
 			return stack;
 		}
 

@@ -23,6 +23,9 @@ import thebetweenlands.common.inventory.EquipmentInventory;
 import thebetweenlands.common.network.serverbound.EquipItemPacket;
 import thebetweenlands.common.registries.AttachmentRegistry;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import javax.annotation.Nullable;
 
 public class ItemEquipmentHandler {
@@ -172,11 +175,13 @@ public class ItemEquipmentHandler {
 			for (EquipmentInventoryType type : EquipmentInventoryType.values()) {
 				Container inv = data.getContainer(entity, type);
 
+				List<ItemStack> radialMenuEquippable = new ArrayList<>(inv.getContainerSize());
 				for (int i = 0; i < inv.getContainerSize(); i++) {
 					ItemStack stack = inv.getItem(i);
 
 					if (!stack.isEmpty()) {
 						if (stack.getItem() instanceof RadialMenuEquippable equippable) {
+							radialMenuEquippable.add(stack);
 							equippable.onUnequip(stack, entity, inv);
 							if (!equippable.canDrop(stack, entity, inv)) {
 								continue;
@@ -190,6 +195,12 @@ public class ItemEquipmentHandler {
 				}
 
 				inv.clearContent();
+
+				for (ItemStack stack : radialMenuEquippable) {
+					if (stack.getItem() instanceof RadialMenuEquippable equippable) {
+						equippable.postUnequip(stack, entity, inv);
+					}
+				}
 			}
 		}
 	}

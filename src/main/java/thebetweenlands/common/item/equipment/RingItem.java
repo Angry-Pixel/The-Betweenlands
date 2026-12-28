@@ -131,6 +131,10 @@ public abstract class RingItem extends Item implements RadialMenuEquippable {
 	}
 
 	@Override
+	public void postUnequip(ItemStack stack, Entity entity, Container inventory) {
+	}
+
+	@Override
 	public void onEquipmentTick(ItemStack stack, Entity entity, Container inventory) {
 		if (entity.tickCount % 20 == 0) {
 			this.drainPower(stack, entity);

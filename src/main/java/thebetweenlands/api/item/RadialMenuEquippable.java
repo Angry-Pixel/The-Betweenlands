@@ -63,12 +63,20 @@ public interface RadialMenuEquippable {
 	void onEquip(ItemStack stack, Entity entity, Container inventory);
 
 	/**
-	 * Called when an item is unequipped
+	 * Called when an item is unequipped, but before it is removed from the equipment inventory
 	 * @param stack Equipped item
 	 * @param entity Entity that is being unequipped
 	 * @param inventory Equipment inventory
 	 */
 	void onUnequip(ItemStack stack, Entity entity, Container inventory);
+
+	/**
+	 * Called when an item is unequipped, after it is removed from the equipment inventory
+	 * @param stack Equipped item
+	 * @param entity Entity that is being unequipped
+	 * @param inventory Equipment inventory
+	 */
+	void postUnequip(ItemStack stack, Entity entity, Container inventory);
 
 	/**
 	 * Called when the equipment is ticked

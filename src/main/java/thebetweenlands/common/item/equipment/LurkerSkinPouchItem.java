@@ -161,6 +161,11 @@ public class LurkerSkinPouchItem extends Item implements RadialMenuEquippable {
 	}
 
 	@Override
+	public void postUnequip(ItemStack stack, Entity entity, Container inventory) {
+
+	}
+
+	@Override
 	public void onEquipmentTick(ItemStack stack, Entity entity, Container inventory) {
 
 	}
