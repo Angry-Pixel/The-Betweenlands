@@ -259,7 +259,7 @@ public class MinionHelper {
 			.build();
 		
 		// Initialize new minion instance
-		minionHolder.initialize(instance);
+		minionHolder.initialize(instance, minion);
 		// #endregion Create minion entry
 		
 		
