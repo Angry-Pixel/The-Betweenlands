@@ -60,8 +60,8 @@ public class OfflinePlayerDataHandler {
 		NeoForge.EVENT_BUS.addListener(EventPriority.LOW,  OfflinePlayerDataHandler::onPlayerLeave);
 
 		// Save / load events
-		NeoForge.EVENT_BUS.addListener(OfflinePlayerDataHandler::onPlayerSave);
-		NeoForge.EVENT_BUS.addListener(OfflinePlayerDataHandler::onPlayerLoad);
+		NeoForge.EVENT_BUS.addListener(EventPriority.LOW,  OfflinePlayerDataHandler::onPlayerSave);
+		NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, OfflinePlayerDataHandler::onPlayerLoad);
 		NeoForge.EVENT_BUS.addListener(OfflinePlayerDataHandler::onWorldSave);
 
 		// Cache update
@@ -140,7 +140,7 @@ public class OfflinePlayerDataHandler {
 	}
 
 	/**
-	 * Saves a player's data when the player is saved
+	 * Loads a player's data when the player is loaded from file
 	 * @param event
 	 */
 	private static void onPlayerLoad(PlayerEvent.LoadFromFile event) {
