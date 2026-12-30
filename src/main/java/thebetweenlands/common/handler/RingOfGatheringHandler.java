@@ -194,6 +194,8 @@ public class RingOfGatheringHandler {
 			if (event.loadedFromDisk()) {
 				// Prevent any minions with an outdated generation from spawning
 				event.setCanceled(true);
+				
+				TheBetweenlands.LOGGER.info("Prevented minion {} with identifier {} from spawning, as it has outdated generation {} (current generation: {})", entity, minionData, minionData.minionGeneration(), minionHolder.getInstance().getMinionState().getGeneration());
 			}
 			// Ignore other entities
 			return;
