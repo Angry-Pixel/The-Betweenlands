@@ -10,7 +10,6 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -62,11 +61,6 @@ import thebetweenlands.common.registries.FluidTypeRegistry;
 import thebetweenlands.common.registries.ItemRegistry;
 import thebetweenlands.common.registries.ParticleRegistry;
 import thebetweenlands.common.registries.SoundRegistry;
-import thebetweenlands.common.world.storage.ringofgathering.RingOfGatheringStorageManager;
-import thebetweenlands.common.world.storage.ringofgathering.v2.MinionHolder;
-import thebetweenlands.common.world.storage.ringofgathering.v2.MinionInstance;
-import thebetweenlands.common.world.storage.ringofgathering.v2.MinionStatus;
-import thebetweenlands.common.world.storage.ringofgathering.v2.RingOfGatheringData;
 
 public class Emberling extends TamableAnimal implements BLEntity, Enemy, BLEntityWithSpawnRules <Emberling> {
 

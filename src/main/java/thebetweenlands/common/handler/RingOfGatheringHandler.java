@@ -139,12 +139,12 @@ public class RingOfGatheringHandler {
 		
 		// Create a new minion instance
 		MinionInstance minionInstance = MinionInstance.builder(status, minionData.minionUuid(), minionData.minionGeneration())
-		                                  .setEntityData(entity)
-		                                  .setPosition(level.dimension(), entity.chunkPosition())
-		                                  .build();
+		                                .setEntityData(entity)
+		                                .setPosition(level.dimension(), entity.chunkPosition())
+		                                .build();
 		
 		// Initialize the minion holder
-		minionHolder.initialize(minionInstance);
+		minionHolder.initialize(minionInstance, entity);
 		
 //		TheBetweenlands.LOGGER.info("Initialized minion entry for minion data {}, with entity {}", minionData, entity);
 		
@@ -182,51 +182,60 @@ public class RingOfGatheringHandler {
 		
 		IMinionInstance instance = minionHolder.getInstance();
 
-		if (event.loadedFromDisk()) {
-			// Only run when an entity is set to be loaded from file
-			// We need to:
-			// 1. Prevent any minions with an outdated generation from spawning
-			// 2. Update the status of any minions to ALIVE
-
-			if (MinionHelper.isOutdatedMinion(minionHolder, minionData)) {
+		// We need to:
+		// 1. Prevent any minions with an outdated generation from spawning
+		// 2. Update the status of any minions to ALIVE
+		
+		if (MinionHelper.isOutdatedMinion(minionHolder, minionData)) {
+			if (event.loadedFromDisk()) {
 				// Prevent any minions with an outdated generation from spawning
 				event.setCanceled(true);
-			} else {
-				// Update minion data
-				final MinionStatus newStatus = entity.isAlive() ? MinionStatus.ALIVE : MinionStatus.DEAD;
-				final MinionStatus oldStatus = instance.getMinionState().getStatus();
-				
-				if (entity.isAlive() || oldStatus != MinionStatus.DEAD) {
-					// Update entity data if:
-					// 1. Entity is alive
-					// 2. Entity is dead, but the minion entry says it's not dead
-					instance.setStatus(newStatus, minionData.minionGeneration());
-					instance.setEntityData(entity);
-				}
-
-				instance.setPosition(level.dimension(), entity.chunkPosition());
-				
-				ownerData.markDirty();
 			}
+			// Ignore other entities
+			return;
 		} else {
+			// event.loadedFromDisk() ==> The entity is being loaded and we need to mark it ALIVE
 			// The entity is probably changing dimensions or respawning through other means
 
-			// Update minion data
-			final MinionStatus newStatus = entity.isAlive() ? MinionStatus.ALIVE : MinionStatus.DEAD;
-			final MinionStatus oldStatus = instance.getMinionState().getStatus();
-			
-			if (entity.isAlive() || oldStatus != MinionStatus.DEAD) {
-				// Update entity data if:
-				// 1. Entity is alive
-				// 2. Entity is dead, but the minion entry says it's not dead
-				instance.setStatus(newStatus, minionData.minionGeneration());
-				instance.setEntityData(entity);
-			}
+			// Entity is either ALIVE or DEAD, never UNLOADED
 
+			// Update entity data if:
+			// 1. Entity is alive
+			// 2. Entity is dead, but the minion entry says it's not dead
+			
+			final boolean isAlive = entity.isAlive();
+			final MinionStatus status = isAlive ? MinionStatus.ALIVE : MinionStatus.DEAD;
+			
+			if (isAlive) {
+				// Set the active entity in the minion holder
+				minionHolder.setActiveEntity(entity);
+			} else if (instance.getMinionState().getStatus() == MinionStatus.DEAD) {
+				// The minion is dead, and the minion entry already says it's dead
+				// (Do not update the entry: the existing data was probably taken immediately before the entity died)
+				return;
+			} else if (minionHolder.isAlive() && minionHolder.getActiveEntity() != entity) {
+				// An already alive entity exists, do a warning
+				TheBetweenlands.LOGGER.warn(
+					"Minion Entry {} tracks an alive entity {}, but a dead entity {} was loaded with the same minion uuid",
+					minionHolder.getUUID(), minionHolder.getActiveEntity(), entity
+				);
+				return;
+			}
+			
+			// Update the minion data
+			instance.setStatus(status, minionData.minionGeneration());
+			instance.setEntityData(entity);
 			instance.setPosition(level.dimension(), entity.chunkPosition());
 			
+			if (!isAlive) {
+				// Remove the active entity in the minion holder
+				minionHolder.removeActiveEntity();
+			}
+			
+			// Mark the owner data dirty
 			ownerData.markDirty();
 		}
+		
 		
 		assert minionHolder.isValid() : "postcondition";
 	}
