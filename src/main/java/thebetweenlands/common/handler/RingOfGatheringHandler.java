@@ -299,12 +299,24 @@ public class RingOfGatheringHandler {
 						if (oldMinionStatus != MinionStatus.ALIVE) {
 							TheBetweenlands.LOGGER.warn("Non-living entity {} in level {} (marked as a generation {} minion {} of player {}) was removed due to death, but it has a minion status of {} (expected {})",
 								entity, level, minionData.minionGeneration(), minionData.minionUuid(), minionData.ownerUuid(), oldMinionStatus, MinionStatus.ALIVE);
+						} else if (minionHolder.getActiveEntity() != entity) {
+							// An alive entity still exists, do a warning
+							TheBetweenlands.LOGGER.warn(
+								"Minion Entry {} tracks an alive entity {}, but a different entity {} with the same minion uuid was killed",
+								minionHolder.getUUID(), minionHolder.getActiveEntity(), entity
+							);
 						}
+						
 						
 						// Non-living entities don't usually trigger LivingDeathEvent
 						instance.setStatus(MinionStatus.DEAD, minionData.minionGeneration());
 						instance.setPosition(level.dimension(), entity.chunkPosition());
 						instance.setEntityData(entity);
+						
+						// Remove the tracked entity
+						minionHolder.removeActiveEntity();
+						
+						// Mark owner data as dirty
 						ownerData.markDirty();
 					}
 				}
@@ -313,9 +325,22 @@ public class RingOfGatheringHandler {
 				// When DISCARDED, the typical death event isn't usually called
 				// DISCARDED is caused by things like a creeper exploding or a warden digging away
 				if (oldMinionStatus != MinionStatus.DEAD) {
+					if (minionHolder.isAlive() && minionHolder.getActiveEntity() != entity) {
+						// An alive entity still exists, do a warning
+						TheBetweenlands.LOGGER.warn(
+							"Minion Entry {} tracks an alive entity {}, but a different entity {} with the same minion uuid was discarded",
+							minionHolder.getUUID(), minionHolder.getActiveEntity(), entity
+						);
+					}
+					
 					instance.setStatus(MinionStatus.DEAD, minionData.minionGeneration());
 					instance.setPosition(level.dimension(), entity.chunkPosition());
 					instance.setEntityData(entity);
+					
+					// Remove the tracked entity
+					minionHolder.removeActiveEntity();
+					
+					// Mark owner data as dirty
 					ownerData.markDirty();
 				}
 			}
@@ -328,11 +353,16 @@ public class RingOfGatheringHandler {
 						break;
 					}
 				}
-
+				
 				// Minion has changed dimension and unloaded from this one
 				instance.setStatus(MinionStatus.UNLOADED, minionData.minionGeneration());
 				instance.setPosition(level.dimension(), entity.chunkPosition());
 				instance.setEntityData(entity);
+				
+				// Remove the tracked entity
+				minionHolder.removeActiveEntity();
+				
+				// Mark owner data as dirty
 				ownerData.markDirty();
 			}
 			// null, UNLOADED_TO_CHUNK, UNLOADED_WITH_PLAYER
@@ -341,6 +371,11 @@ public class RingOfGatheringHandler {
 				instance.setStatus(MinionStatus.UNLOADED, minionData.minionGeneration());
 				instance.setPosition(level.dimension(), entity.chunkPosition());
 				instance.setEntityData(entity);
+				
+				// Remove the tracked entity
+				minionHolder.removeActiveEntity();
+				
+				// Mark owner data as dirty
 				ownerData.markDirty();
 			}
 		}
@@ -391,6 +426,14 @@ public class RingOfGatheringHandler {
 		
 		// TODO need to make sure hasRingEquipped is being respected
 		
+		if (minionHolder.isAlive() && minionHolder.getActiveEntity() != entity) {
+			// An alive entity still exists, do a warning
+			TheBetweenlands.LOGGER.warn(
+				"Minion Entry {} tracks an alive entity {}, but a different entity {} with the same minion uuid was killed",
+				minionHolder.getUUID(), minionHolder.getActiveEntity(), entity
+			);
+		}
+		
 		// Get the loaded minion instance
 		IMinionInstance instance = minionHolder.getInstance();
 		
@@ -398,6 +441,11 @@ public class RingOfGatheringHandler {
 		instance.setStatus(MinionStatus.DEAD, minionData.minionGeneration());
 		instance.setPosition(level.dimension(), entity.chunkPosition());
 		instance.setEntityData(entity);
+		
+		// Remove the tracked entity
+		minionHolder.removeActiveEntity();
+		
+		// Mark owner data as dirty
 		ownerData.markDirty();
 		
 		// Discard entity and prevent further event actions
