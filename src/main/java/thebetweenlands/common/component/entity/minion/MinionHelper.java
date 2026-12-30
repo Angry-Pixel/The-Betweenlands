@@ -1,5 +1,6 @@
 package thebetweenlands.common.component.entity.minion;
 
+import java.util.Objects;
 import java.util.UUID;
 
 import javax.annotation.Nullable;
@@ -8,10 +9,13 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import thebetweenlands.common.registries.AttachmentRegistry;
 import thebetweenlands.common.world.storage.ringofgathering.RingOfGatheringStorageManager;
 import thebetweenlands.common.world.storage.ringofgathering.v2.MinionHolder;
+import thebetweenlands.common.world.storage.ringofgathering.v2.MinionInstance;
+import thebetweenlands.common.world.storage.ringofgathering.v2.MinionStatus;
 import thebetweenlands.common.world.storage.ringofgathering.v2.RingOfGatheringData;
 
 public class MinionHelper {
@@ -30,6 +34,9 @@ public class MinionHelper {
 	 * Can the entity {@code entity} have Ring of Recruitment minions?
 	 * @param entity
 	 * @return
+	 * 
+	 * @ensures \result ==>  (entity instanceof ServerPlayer)
+	 * @ensures \result ==> !(entity instanceof FakePlayer)
 	 */
 	public static boolean isValidMinionOwner(Entity entity) {
 		return entity instanceof ServerPlayer && !(entity instanceof FakePlayer);
@@ -87,10 +94,10 @@ public class MinionHelper {
 	 * @return
 	 * 
 	 * @ensures (\result != null) ==> !level.isClientSide()
-	 * @ensures (\result != null) ==> (player instanceof ServerPlayer)
+	 * @ensures (\result != null) ==> isValidMinionOwner(player)
 	 */
 	public static RingOfGatheringData getPlayerData(Level level, Entity player) {
-		if (level.isClientSide() || !(player instanceof ServerPlayer)) {
+		if (level.isClientSide() || !isValidMinionOwner(player)) {
 			// Only runs on the server
 			// Only runs when equipped by a player
 			return null;
@@ -131,15 +138,20 @@ public class MinionHelper {
 	 * Makes a minion no longer a minion
 	 * @param level  a server level belonging to the minion
 	 * @param minion the minion
+	 * @return the previous existing minion holder
 	 * 
 	 * @requires !level.isClientSide()
 	 */
-	public static void removeMinion(Level level, Entity minion) {
+	@Nullable
+	public static MinionHolder removeMinion(Level level, Entity minion) {
 		if (level.isClientSide() || !minion.hasData(AttachmentRegistry.RING_OF_GATHERING_MINION_DATA)) {
 			// Only run on the server
 			// Only run if they're a Ring of Gathering minion
-			return;
+			return null;
 		}
+		
+		// Existing minion holder
+		MinionHolder minionHolder = null;
 		
 		// Get valid minion data
 		final RingOfGatheringMinionData minionData = MinionHelper.getMinionData(minion);
@@ -149,7 +161,10 @@ public class MinionHelper {
 			RingOfGatheringData ownerData = getExistingPlayerData(level, minionData.ownerUuid());
 			
 			// Remove the minion holder from this owner, if it exists
-			if (ownerData != null && ownerData.removeMinionHolder(minionData.minionUuid()) != null) {
+			if (
+				ownerData != null &&
+				(minionHolder = ownerData.removeMinionHolder(minionData.minionUuid())) != null
+			) {
 				// We removed something that existed
 				ownerData.markDirty();
 			}
@@ -157,6 +172,8 @@ public class MinionHelper {
 		
 		// Remove the minion data from the minion entity
 		minion.removeData(AttachmentRegistry.RING_OF_GATHERING_MINION_DATA);
+		
+		return minionHolder;
 	}
 	
 	/**
@@ -168,21 +185,95 @@ public class MinionHelper {
 	 * @requires !level.isClientSide()
 	 */
 	public static void becomeMinion(Level level, Entity minion, Player player) {
-		
+		if (isValidMinionOwner(player)) {
+			becomeMinion(level, minion, player.getUUID());
+		}
 	}
 
-	
 	/**
 	 * Registers the entity {@code minion} as a minion of the player with uuid {@code playerUuid}
 	 * @param level
 	 * @param minion
-	 * @param playerUuid
+	 * @param playerUUID
 	 * 
 	 * @requires !level.isClientSide()
 	 */
-	public static void becomeMinion(Level level, Entity minion, UUID playerUuid) {
+	public static void becomeMinion(Level level, Entity minion, UUID playerUUID) {
+		Objects.requireNonNull(playerUUID); 
+		if (level.isClientSide() || !isValidMinion(minion) || minion.isRemoved() || !minion.isAlive() || !minion.isAddedToLevel()) {
+			// Only run on the server
+			// Do not make something that is illegal to be a minion into a minion
+			// Do not make a dead entity into a minion
+			return;
+		}
 		
-	}
+		// MinionStatus is ALIVE
+		
+		// Get the player's ring of gathering data
+		RingOfGatheringData ownerData = RingOfGatheringStorageManager.getPlayerData(level, playerUUID);
+		
+		// Try to use the minion's entity uuid as their minion uuid if possible
+		UUID minionUUID = minion.getUUID();
+		// Try to start at minion generation 0 if possible
+		long minionGeneration = 0;
+		
+		// Check if the minion already has a minion data attachment
+		if (minion.hasData(AttachmentRegistry.RING_OF_GATHERING_MINION_DATA)) {
+			RingOfGatheringMinionData minionData = minion.getData(AttachmentRegistry.RING_OF_GATHERING_MINION_DATA);
+			if (playerUUID.equals(minionData.ownerUuid())) {
+				// If we were going to make this entity a minion of the player it's already a minion to,
+				// then don't do anything
+				return;
+			}
 
+			if (minionData.isValid()) {
+				minionUUID = minionData.minionUuid();
+				minionGeneration = minionData.minionGeneration();
+			}
+			
+			removeMinion(level, minion);
+		}
+		
+		// #region Create minion entry
+		// Check if there already exists a minion holder using this UUID on the new owner
+		MinionHolder minionHolder;
+		while ((minionHolder = ownerData.getMinionHolderOrNull(minionUUID)) != null && minionHolder.isInitialized()) {
+			// Generate a new uuid
+			minionUUID = UUID.randomUUID();
+		}
+		
+		assert minionHolder == null || !minionHolder.isInitialized() : "loop postcondition";
+		
+		if (minionHolder == null) {
+			// Create MinionHolder instance
+			minionHolder = MinionHolder.uninitialized(minionUUID);
+		}
+		
+		assert Objects.equals(minionUUID, minionHolder.getUUID());
+		assert !minionHolder.isInitialized();
+		
+		// Create MinionInstance
+		MinionInstance instance = MinionInstance.builder(MinionStatus.ALIVE, minionUUID, minionGeneration)
+			.setEntityData(minion)
+			.setPosition(minion.level().dimension(), minion.chunkPosition())
+			.build();
+		
+		// Initialize new minion instance
+		minionHolder.initialize(instance);
+		// #endregion Create minion entry
+		
+		
+		// The data that will be attached to the minion
+		RingOfGatheringMinionData minionData = new RingOfGatheringMinionData(playerUUID, minionUUID, minionGeneration);
+
+		// Mark the entity as a minion
+		minion.setData(AttachmentRegistry.RING_OF_GATHERING_MINION_DATA, minionData);
+		
+		
+		// Set minion entry and mark dirty
+		ownerData.setMinionHolder(minionUUID, minionHolder);
+		ownerData.markDirty();
+	}
+	
 	// #endregion adding/removing a minion
 }

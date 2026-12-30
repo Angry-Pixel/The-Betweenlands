@@ -376,33 +376,9 @@ public class Emberling extends TamableAnimal implements BLEntity, Enemy, BLEntit
 	@Override
 	public void tame(Player player) {
 		super.tame(player);
-		if (!this.hasData(AttachmentRegistry.RING_OF_GATHERING_MINION_DATA) && player instanceof ServerPlayer serverplayer) {
-			// Add a new ring of recruitment entry
-			final UUID playerUUID = serverplayer.getUUID();
-			final UUID minionUUID = this.getUUID();
-			
-			// Create our data for us
-			RingOfGatheringMinionData minionData = new RingOfGatheringMinionData(playerUUID, minionUUID, 0);
-			
-			// Get player ring of gathering data
-			RingOfGatheringData ownerData = RingOfGatheringStorageManager.getPlayerData(serverplayer.serverLevel(), playerUUID);
-			
-			// New minion entry
-			MinionHolder minionHolder = MinionHolder.uninitialized(this.getUUID());
-			MinionInstance instance = MinionInstance.builder(MinionStatus.ALIVE, minionUUID, 0)
-				.setEntityData(this)
-				.setPosition(this.level().dimension(), this.chunkPosition())
-				.build();
-			
-			// Initialize new minion instance
-			minionHolder.initialize(instance);
-			
-			// Mark ourselves as a minion
-			this.setData(AttachmentRegistry.RING_OF_GATHERING_MINION_DATA, minionData);
-			
-			// Set minion holder and mark dirty
-			ownerData.setMinionHolder(minionUUID, minionHolder);
-			ownerData.markDirty();
+		if (!this.hasData(AttachmentRegistry.RING_OF_GATHERING_MINION_DATA) && MinionHelper.isValidMinionOwner(player)) {
+			// Add a new Ring of Gathering entry
+			MinionHelper.becomeMinion(player.level(), this, player);
 		}
 	}
 
