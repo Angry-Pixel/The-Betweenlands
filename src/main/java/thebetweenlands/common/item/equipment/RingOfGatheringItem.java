@@ -1,17 +1,31 @@
 package thebetweenlands.common.item.equipment;
 
+import java.util.UUID;
+
+import com.machinezoo.noexception.optional.OptionalBoolean;
+
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import thebetweenlands.api.storage.IOfflinePlayerDataManager;
 import thebetweenlands.common.component.entity.minion.MinionHelper;
+import thebetweenlands.common.handler.OfflinePlayerDataHandler;
 import thebetweenlands.common.registries.DataComponentRegistry;
 import thebetweenlands.common.world.storage.ringofgathering.v2.RingOfGatheringData;
 
 public class RingOfGatheringItem extends RingItem {
 
+	// OfflinePlayerData entry for whether a player has the ring equipped or not
+	public static final String NBT_OFFLINE_PLAYER_DATA_EQUIPMENT_KEY = "GatheringRingEquipped";
+	
 	public RingOfGatheringItem(Properties properties) {
 		super(properties);
 	}
@@ -20,7 +34,51 @@ public class RingOfGatheringItem extends RingItem {
 	MutableComponent getUsageTooltip() {
 		return Component.empty();
 	}
+
+	public static OptionalBoolean isRingEquippedOffline(MinecraftServer server, UUID uuid) {
+		IOfflinePlayerDataManager manager = OfflinePlayerDataHandler.getHandler(server);
+		
+		if (manager != null) {
+			// Get offline playerdata tag
+			CompoundTag tag = manager.getOfflinePlayerData(uuid);
+			
+			if (tag != null && tag.contains(NBT_OFFLINE_PLAYER_DATA_EQUIPMENT_KEY, Tag.TAG_BYTE)) {
+				// Read GatheringRingEquipped
+				boolean isEquipped = tag.getBoolean(NBT_OFFLINE_PLAYER_DATA_EQUIPMENT_KEY);
+				// Return result
+				return OptionalBoolean.of(isEquipped);
+			}
+		}
+		
+		return OptionalBoolean.empty();
+	}
+
+	public static void setRingEquippedOffline(MinecraftServer server, UUID uuid, boolean isEquipped) {
+		IOfflinePlayerDataManager manager = OfflinePlayerDataHandler.getHandler(server);
+		
+		if (manager != null) {
+			// Get offline playerdata tag
+			CompoundTag tag = manager.getOfflinePlayerData(uuid);
+			if (tag == null) tag = new CompoundTag(1);
+			
+			// Set GatheringRingEquipped
+			tag.putBoolean(NBT_OFFLINE_PLAYER_DATA_EQUIPMENT_KEY, isEquipped);
+			
+			// Update offline playerdata tag
+			manager.setOfflinePlayerData(uuid, tag);
+		}
+	}
+
+	public static void setRingEquippedOffline(Entity entity, boolean isEquipped) {
+		if (entity instanceof ServerPlayer serverplayer && !(entity instanceof FakePlayer)) {
+			setRingEquippedOffline(serverplayer.getServer(), entity.getUUID(), isEquipped);
+		}
+	}
 	
+	@Override
+	public void onEquip(ItemStack stack, Entity entity, Container inventory) {
+		setRingEquippedOffline(entity, true);
+	}
 	
 	@Override
 	public void onEquipmentTick(ItemStack stack, Entity entity, Container inventory) {
@@ -34,11 +92,16 @@ public class RingOfGatheringItem extends RingItem {
 	@Override
 	public void postUnequip(ItemStack stack, Entity entity, Container inventory) {
 		// Has to be in postUnequip because they might have a second ring equipped
-		RingOfGatheringData ownerData = MinionHelper.getPlayerData(entity.level(), entity);
+		boolean isEquipped = RingOfGatheringData.hasRingEquipped(entity);
 		
+		// Update minion data
+		RingOfGatheringData ownerData = MinionHelper.getPlayerData(entity.level(), entity);
 		if (ownerData != null) {
-			ownerData.setHasRingEquipped(RingOfGatheringData.hasRingEquipped(entity));
+			ownerData.setHasRingEquipped(isEquipped);
 		}
+		
+		// Update offline playerdata
+		setRingEquippedOffline(entity, isEquipped);
 	}
 	
 	@Override

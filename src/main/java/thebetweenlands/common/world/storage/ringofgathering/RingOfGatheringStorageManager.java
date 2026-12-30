@@ -8,6 +8,8 @@ import javax.annotation.Nullable;
 
 import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ReferenceArraySet;
+import it.unimi.dsi.fastutil.objects.ReferenceSet;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.LevelAccessor;
@@ -29,6 +31,12 @@ public class RingOfGatheringStorageManager {
 	 * All of the loaded storage instances
 	 */
 	private final Object2ObjectMap<UUID, RingOfGatheringStorage> loadedStorage;
+	
+	/**
+	 * All the new storage instances
+	 */
+	private final ReferenceSet<RingOfGatheringStorage> newStorage;
+	
 	/**
 	 * Flag that is set when our world is saved.
 	 * On the next server tick, all alive minions are checked (in case they somehow unloaded without telling us).
@@ -43,6 +51,8 @@ public class RingOfGatheringStorageManager {
 		this.server = Objects.requireNonNull(server);
 		
 		this.loadedStorage = new Object2ObjectOpenHashMap<UUID, RingOfGatheringStorage>();
+		// Array set because we don't expect more than a couple entries at once
+		this.newStorage = new ReferenceArraySet<RingOfGatheringStorage>();
 		
 		assert this.isValid();
 	}
@@ -173,7 +183,14 @@ public class RingOfGatheringStorageManager {
 		
 		// Get and return the storage data associated with this uuid
 		RingOfGatheringStorage storage = dataStorage.computeIfAbsent(RingOfGatheringStorage.factory(uuid), storageName);
-		this.loadedStorage.put(uuid, storage);
+		
+		// Add to loadedStorage
+		RingOfGatheringStorage oldStorage = this.loadedStorage.put(uuid, storage);
+		if (oldStorage != storage) {
+			// Add to newStorage if it's new
+			this.newStorage.add(storage);
+		}
+		
 		return storage;
 	}
 
@@ -267,6 +284,14 @@ public class RingOfGatheringStorageManager {
 	 * Called at the start of every server tick
 	 */
 	public void onServerTick(BooleanSupplier hasIoTime) {
+		// Update all new storage instances
+		RingOfGatheringStorage[] newStorage = this.newStorage.toArray(RingOfGatheringStorage[]::new);
+		this.newStorage.clear();
+		
+		for (RingOfGatheringStorage storage : newStorage) {
+			storage.getUserData().checkHasRingEquipped(this.server);
+		}
+		
 		// TODO recheckAlive
 		
 	}

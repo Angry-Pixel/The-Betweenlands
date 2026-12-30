@@ -6,11 +6,14 @@ import java.util.UUID;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
+import com.machinezoo.noexception.optional.OptionalBoolean;
+
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
@@ -20,6 +23,7 @@ import thebetweenlands.common.TheBetweenlands;
 import thebetweenlands.common.component.entity.equipment.EquipmentHelper;
 import thebetweenlands.common.component.entity.equipment.EquipmentInventoryType;
 import thebetweenlands.common.component.entity.minion.RingOfGatheringMinionData;
+import thebetweenlands.common.item.equipment.RingOfGatheringItem;
 import thebetweenlands.common.registries.ItemRegistry;
 
 /**
@@ -45,6 +49,11 @@ public class RingOfGatheringData implements INBTSerializable<CompoundTag> {
 	 * as that is more likely to be up-to-date with the player's actual status.
 	 */
 	private boolean hasRingEquipped = false;
+	
+	/**
+	 * Have we checked {@link #hasRingEquipped} using offline playerdata (or a real player) 
+	 */
+	private boolean hasCheckedRingEquipped = false;
 	// #endregion
 	
 	/**
@@ -91,9 +100,13 @@ public class RingOfGatheringData implements INBTSerializable<CompoundTag> {
 	public void setOwnerPlayer(ServerPlayer player) {
 		// Set the owner player
 		this.player = Objects.requireNonNull(player);
+		
 		// Update hasRingEquipped as a fallback
 		boolean hasRing = hasRingEquipped(player);
 		this.setHasRingEquipped(hasRing);
+		
+		// We have checked if the ring is equipped
+		this.hasCheckedRingEquipped = true;
 	}
 
 	/**
@@ -138,6 +151,18 @@ public class RingOfGatheringData implements INBTSerializable<CompoundTag> {
 		if (this.hasRingEquipped != hasRingEquipped) {
 			this.hasRingEquipped = hasRingEquipped;
 			this.markDirty();
+		}
+	}
+	
+	public void checkHasRingEquipped(MinecraftServer server) {
+		if (!this.hasCheckedRingEquipped) {
+			OptionalBoolean ringEquipped = RingOfGatheringItem.isRingEquippedOffline(server, this.playerUUID);
+			
+			if (ringEquipped.isPresent()) {
+				this.hasRingEquipped = ringEquipped.getAsBoolean();
+			}
+			
+			this.hasCheckedRingEquipped = true;
 		}
 	}
 	// #endregion
