@@ -405,7 +405,7 @@ public final class MinionInstance implements INBTSerializable<CompoundTag>, IMin
 		
 		// Minion id tags
 		tag.putString("status", statusStr);
-		tag.putString(MINION_UUID_KEY, this.uuid.toString());
+		tag.putUUID(MINION_UUID_KEY, this.uuid);
 		tag.putLong("generation", this.generation);
 		
 		// Entity data tags
