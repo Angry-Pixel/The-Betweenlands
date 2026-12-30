@@ -3,12 +3,16 @@ package thebetweenlands.common.handler;
 import java.util.Objects;
 
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.gameevent.GameEvent;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
@@ -241,10 +245,47 @@ public class RingOfGatheringHandler {
 		assert minionHolder.isValid() : "postcondition";
 	}
 	
-	private static void onEntitySentToRing(RingOfGatheringData ownerData, Entity entity) {
-		if (ownerData.isOwnerLoggedIn()) {
+	private static void onEntitySentToRing(Level level, Entity entity, RingOfGatheringData ownerData) {
+		// Send "sent to your ring" not-death message
+		if (ownerData.isOwnerLoggedIn() && level.getGameRules().getBoolean(GameRules.RULE_SHOWDEATHMESSAGES)) {
 			ServerPlayer player = ownerData.getOwnerPlayer();
 			player.sendSystemMessage(Component.translatable("equipment.thebetweenlands.minion.prevent_death", entity.getDisplayName()));
+		}
+		
+		// Log entity death to console like vanilla
+		if (entity instanceof LivingEntity livingEntity) {
+			TheBetweenlands.LOGGER.info("Recruited entity {} sent to ring: {}", entity, livingEntity.getCombatTracker().getDeathMessage().getString());
+		} else {
+			TheBetweenlands.LOGGER.info("Recruited entity {} sent to ring: non-living (no death message)", entity);
+		}
+	}
+	
+	private static void onLivingEntitySentToRing(Level level, LivingEntity entity, DamageSource damageSource, RingOfGatheringData ownerData) {
+		// Send "sent to your ring" not-death message
+		// + log entity death to console
+		onEntitySentToRing(level, entity, ownerData);
+		
+		if (!entity.isRemoved()) {
+			Entity killer = damageSource.getEntity();
+//			LivingEntity creditedKiller = entity.getKillCredit();
+			// TODO award deathScore to creditedKiller
+			
+			if (entity.isSleeping()) {
+				entity.stopSleeping();
+			}
+
+			if (level instanceof ServerLevel serverlevel) {
+				if (killer == null || killer.killedEntity(serverlevel, entity)) {
+					// Sculk death game event
+					entity.gameEvent(GameEvent.ENTITY_DIE);
+					
+					// TODO create wither rose
+//					entity.createWitherRose(creditedKiller);
+				}
+				
+				// Broadcast death event
+				level.broadcastEntityEvent(entity, (byte)3);
+			}
 		}
 	}
 	
@@ -402,7 +443,7 @@ public class RingOfGatheringHandler {
 	public static void onEntityKilled(LivingDeathEvent event) {
 		if (event.isCanceled()) return;
 		
-		final Entity entity = event.getEntity();
+		final LivingEntity entity = event.getEntity();
 		final Level level = entity.level();
 		final RingOfGatheringMinionData minionData;
 		
@@ -463,7 +504,7 @@ public class RingOfGatheringHandler {
 		ownerData.markDirty();
 		
 		// Send "<Minion> was sent to your Ring of Gathering" to the player (if they're logged in)
-		onEntitySentToRing(ownerData, entity);
+		onLivingEntitySentToRing(level, entity, event.getSource(), ownerData);
 		
 		// Discard entity and prevent further event actions
 		event.setCanceled(true);
