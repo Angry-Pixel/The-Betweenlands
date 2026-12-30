@@ -79,6 +79,9 @@ public class BetweenlandsConfig {
 
 	public static boolean debugModelLoader = false;
 	public static boolean dumpPackedTextures = false;
+	
+	// When true: The Ring of Gathering will not attempt to locate an unloaded minion by loading the chunk it was last seen in
+	public static boolean alwaysReconstructUnloadedMinions = false;
 
 //	public static final OverworldItemLists OVERWORLD = new OverworldItemLists();
 //

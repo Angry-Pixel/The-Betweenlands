@@ -18,8 +18,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import thebetweenlands.api.storage.IOfflinePlayerDataManager;
-import thebetweenlands.common.TheBetweenlands;
 import thebetweenlands.common.component.entity.minion.MinionHelper;
+import thebetweenlands.common.config.BetweenlandsConfig;
 import thebetweenlands.common.handler.OfflinePlayerDataHandler;
 import thebetweenlands.common.registries.DataComponentRegistry;
 import thebetweenlands.common.world.storage.ringofgathering.v2.IMinionInstance;
@@ -167,22 +167,103 @@ public class RingOfGatheringItem extends RingItem {
 				// The minion is dead, do not teleport it
 				return;
 			}
-
-			// TODO if hasPosition(), try to load the chunk(s) and teleport the alive entity
-			//      only reconstruct the entity if it cannot be found from its position
 			
-			// Reconstruct entity
-			Entity entity = MinionHelper.reconstructEntity(targetLevel, player, minionEntry);
-			if (entity != null) {
-				// Minion was successfully reconstructed,
-				// but it's not added to the level or anything yet
-				
-				// Move to the player's position
-				entity.moveTo(player.getX(), player.getY(), player.getZ(), player.getYRot(), player.getXRot());
-				
-				// Add to level
-				targetLevel.addFreshEntity(entity);
+//			TheBetweenlands.LOGGER.info("Minion status now was {} {}", state.getStatus(), state.getGeneration());
+			
+			// If hasPosition(), we try to load the chunk(s) and teleport the alive entity.
+			// We only reconstruct the entity if it cannot be found from its position.
+			boolean minionSummoned = false;
+			
+			if (!minionSummoned && instance.hasPosition()) {
+				minionSummoned = loadAndTeleportMinion(targetLevel, player, minionEntry);
+			}
+			
+			if (!minionSummoned && instance.hasEntityData()) {
+				minionSummoned = reconstructAndTeleportMinion(targetLevel, player, minionEntry);
 			}
 		}
+	}
+
+	private static boolean loadAndTeleportMinion(ServerLevel targetLevel, ServerPlayer player, MinionHolder minionEntry) {
+		if (BetweenlandsConfig.alwaysReconstructUnloadedMinions) {
+			return false;
+		}
+		
+		// TODO This actually isn't as straightforward as I was hoping.
+		//      The idea was to just load the chunk at the position, and then pull the minion out of that
+		//      But... it's not working.
+		//      Entities aren't added to the level immediately when a chunk is loaded, or something.
+		
+//		assert minionEntry.isInitialized() : "precondition";
+//		
+//		IMinionInstance instance = minionEntry.getInstance();
+//
+//		assert instance.getMinionState().getStatus() == MinionStatus.UNLOADED : "precondition";
+//		assert instance.hasPosition() : "precondition";
+//		
+//		// Get instance state and position
+//		final IMinionState state = instance.getMinionState();
+//		final IMinionPosition position = instance.getPosition();
+//		
+//		// Last seen position
+//		ResourceKey<Level> dimension = position.getDimensionKey();
+//		ChunkPos chunkPos = position.getChunkPosition();
+//		
+//		// Get the last seen level
+//		ServerLevel existingLevel = targetLevel.getServer().getLevel(dimension);
+//		
+////		existingLevel.areEntitiesLoaded(chunkPos.toLong());
+//		
+////		existingLevel.getEntities().get
+//		
+//		// Load chunk probably
+////		existingLevel.getChunkSource().getChunk(chunkPos.x, chunkPos.z, ChunkStatus.FULL, true);
+//		ChunkAccess chunk = existingLevel.getChunk(chunkPos.x, chunkPos.z, ChunkStatus.SPAWN, true);
+//		
+//		ProtoChunk protoChunk = (ProtoChunk) chunk;
+////		AABB aabb = AABB.encapsulatingFullBlocks(chunkPos.getBlockAt(0, chunk.getMinBuildHeight(), 0), chunkPos.getBlockAt(15, chunk.getMaxBuildHeight(), 15));
+//		List<CompoundTag> entities = protoChunk.getEntities();// existingLevel.getEntities(null, AABB.INFINITE);
+//		for (var entity : entities) {
+//			TheBetweenlands.LOGGER.info("entity: {}", entity);
+//		}
+//		
+//		TheBetweenlands.LOGGER.info("Chunk class {}", chunk.getClass());
+//		TheBetweenlands.LOGGER.info("Entity count {}", entities.size());
+//
+//		TheBetweenlands.LOGGER.info("Minion status now is {} {}", state.getStatus(), state.getGeneration());
+//		TheBetweenlands.LOGGER.info("loading chunk {} in dimension {}", chunkPos, dimension);
+//		
+//		// Look for any entities matching our minion entry
+//		if (minionEntry.isAlive()) {
+//			// If the minion was loaded (i.e. it is now currently loaded as an entity) then teleport it to the player
+//			Entity minion = minionEntry.getActiveEntity();
+//			
+//			minion.teleportTo(targetLevel, player.getX(), player.getY(), player.getZ(), Set.of(), minion.getYRot(), minion.getXRot());
+//			
+//			TheBetweenlands.LOGGER.info("Found minion {} by loading chunk {} in dimension {}", minion, chunkPos, dimension);
+//			return true;
+//		}
+//		
+		return false;
+	}
+
+	private static boolean reconstructAndTeleportMinion(ServerLevel targetLevel, ServerPlayer player, MinionHolder minionEntry) {
+		// Reconstruct entity
+		Entity entity = MinionHelper.reconstructEntity(targetLevel, player, minionEntry);
+		if (entity == null) {
+			// We failed to reconstruct the minion for some reason
+			return false;
+		}
+		
+		// Minion was successfully reconstructed,
+		// but it's not added to the level or anything yet
+		
+		// Move to the player's position
+		entity.moveTo(player.getX(), player.getY(), player.getZ(), player.getYRot(), player.getXRot());
+		
+		// Add to level
+		targetLevel.addFreshEntity(entity);
+		
+		return true;
 	}
 }
