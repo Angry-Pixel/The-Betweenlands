@@ -154,7 +154,7 @@ public class RingOfGatheringData implements INBTSerializable<CompoundTag> {
 		}
 	}
 	
-	public void checkHasRingEquipped(MinecraftServer server) {
+	public boolean checkHasRingEquipped(MinecraftServer server) {
 		if (!this.hasCheckedRingEquipped) {
 			OptionalBoolean ringEquipped = RingOfGatheringItem.isRingEquippedOffline(server, this.playerUUID);
 			
@@ -164,6 +164,8 @@ public class RingOfGatheringData implements INBTSerializable<CompoundTag> {
 			
 			this.hasCheckedRingEquipped = true;
 		}
+		
+		return this.hasRingEquipped;
 	}
 	// #endregion
 	

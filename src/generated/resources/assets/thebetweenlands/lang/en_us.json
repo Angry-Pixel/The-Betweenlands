@@ -1321,6 +1321,7 @@
   "equipment.thebetweenlands.menu.equip": "Equip %s",
   "equipment.thebetweenlands.menu.page": "Page %d",
   "equipment.thebetweenlands.menu.unequip": "Unequip %s",
+  "equipment.thebetweenlands.minion.prevent_death": "%1$s was sent to your Ring of Gathering",
   "equipment.thebetweenlands.slot_added": "Added a new amulet slot",
   "equipment.thebetweenlands.slots_full": "Can't add any more amulet slots",
   "equipment.thebetweenlands.unequipped": "Unequipped %s",

@@ -2024,6 +2024,7 @@ public class BLLanguageProvider extends LanguageProvider {
 		this.add("equipment.thebetweenlands.menu.page", "Page %d");
 		this.add("equipment.thebetweenlands.slot_added", "Added a new amulet slot");
 		this.add("equipment.thebetweenlands.slots_full", "Can't add any more amulet slots");
+		this.add("equipment.thebetweenlands.minion.prevent_death", "%1$s was sent to your Ring of Gathering");
 
 		this.add("death.attack.thebetweenlands.flame_jet", "%s was turned to ashes");
 		this.add("death.attack.thebetweenlands.shockwave", "%s was killed by a shockwave");

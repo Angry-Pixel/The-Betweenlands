@@ -2,6 +2,7 @@ package thebetweenlands.common.handler;
 
 import java.util.Objects;
 
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -43,10 +44,9 @@ public class RingOfGatheringHandler {
 		// LOW: After NORMAL where it might be cancelled, but before LOWEST where things like resurrection simulacra take effect
 		NeoForge.EVENT_BUS.addListener(EventPriority.LOW, RingOfGatheringHandler::onEntityKilled);
 		
-//		NeoForge.EVENT_BUS.addListener(RingOfGatheringHandler::onChunkSave);
-//		NeoForge.EVENT_BUS.addListener(RingOfGatheringHandler::onPlayerSave);
-		
 		// Note: ChunkEvent.Load is called after that chunk's entities have been added to the world, so it's not super useful
+
+		NeoForge.EVENT_BUS.addListener(RingOfGatheringHandler::onPlayerSave);
 		
 		// Player login / logout events
 		NeoForge.EVENT_BUS.addListener(RingOfGatheringHandler::onPlayerJoin);
@@ -241,6 +241,13 @@ public class RingOfGatheringHandler {
 		assert minionHolder.isValid() : "postcondition";
 	}
 	
+	private static void onEntitySentToRing(RingOfGatheringData ownerData, Entity entity) {
+		if (ownerData.isOwnerLoggedIn()) {
+			ServerPlayer player = ownerData.getOwnerPlayer();
+			player.sendSystemMessage(Component.translatable("equipment.thebetweenlands.minion.prevent_death", entity.getDisplayName()));
+		}
+	}
+	
 	public static void onEntityRemoved(EntityLeaveLevelEvent event) {
 		// Update minion data (e.g. mark minion as unloaded)... probably
 		// Also, update minion last seen and minion NBT
@@ -292,6 +299,8 @@ public class RingOfGatheringHandler {
 		
 		switch (removalReason) {
 			case KILLED -> {
+				boolean hasRingEquipped = ownerData.checkHasRingEquipped(level.getServer());
+				
 				if (oldMinionStatus != MinionStatus.DEAD) {
 					if (entity instanceof LivingEntity) {
 						TheBetweenlands.LOGGER.warn("Living entity {} in level {} (marked as a generation {} minion {} of player {}) was removed due to death, but it has a minion status of {} (expected {})",
@@ -323,6 +332,8 @@ public class RingOfGatheringHandler {
 				}
 			}
 			case DISCARDED -> {
+				boolean hasRingEquipped = ownerData.checkHasRingEquipped(level.getServer());
+				
 				// When DISCARDED, the typical death event isn't usually called
 				// DISCARDED is caused by things like a creeper exploding or a warden digging away
 				if (oldMinionStatus != MinionStatus.DEAD) {
@@ -425,6 +436,8 @@ public class RingOfGatheringHandler {
 
 		assert minionHolder.isValid() : "precondition";
 		
+		boolean hasRingEquipped = ownerData.checkHasRingEquipped(level.getServer());
+		
 		// TODO need to make sure hasRingEquipped is being respected
 		
 		if (minionHolder.isAlive() && minionHolder.getActiveEntity() != entity) {
@@ -449,22 +462,14 @@ public class RingOfGatheringHandler {
 		// Mark owner data as dirty
 		ownerData.markDirty();
 		
+		// Send "<Minion> was sent to your Ring of Gathering" to the player (if they're logged in)
+		onEntitySentToRing(ownerData, entity);
+		
 		// Discard entity and prevent further event actions
 		event.setCanceled(true);
 		entity.discard();
 		
 		assert minionHolder.isValid() : "postcondition";
-	}
-	
-	public static void onChunkUnload(ChunkEvent.Unload event) {
-		// Update minion data (e.g. mark minions that were in this chunk as unloaded)... probably
-		// Also, update minion last seen and minion NBT
-		
-	}
-	
-	public static void onChunkSave(ChunkEvent.Save event) {
-		// Update minion data
-		
 	}
 
 	public static void onPlayerSave(PlayerEvent.SaveToFile event) {
