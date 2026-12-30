@@ -49,13 +49,13 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForgeMod;
 import net.neoforged.neoforge.entity.PartEntity;
 import thebetweenlands.common.component.entity.RingOfGatheringMinionData;
+import thebetweenlands.common.component.entity.minion.MinionHelper;
 import thebetweenlands.common.datagen.tags.BLBlockTagProvider;
 import thebetweenlands.common.entity.BLEntity;
 import thebetweenlands.common.entity.BLEntityWithSpawnRules;
 import thebetweenlands.common.entity.ai.goals.EmberlingFireBreathGoal;
 import thebetweenlands.common.entity.movement.EmberlingMoveControl;
 import thebetweenlands.common.entity.multipart.GenericPartEntity;
-import thebetweenlands.common.handler.RingOfGatheringHandler;
 import thebetweenlands.common.registries.AttachmentRegistry;
 import thebetweenlands.common.registries.BlockRegistry;
 import thebetweenlands.common.registries.FluidTypeRegistry;
@@ -366,11 +366,10 @@ public class Emberling extends TamableAnimal implements BLEntity, Enemy, BLEntit
 	public void setOwnerUUID(UUID uuid) {
 		super.setOwnerUUID(uuid);
 
-		final UUID newUUID = this.getOwnerUUID();
-		final RingOfGatheringMinionData minionData;
-		if (newUUID != null && (minionData = RingOfGatheringHandler.getMinionData(this)) != null && !newUUID.equals(minionData.ownerUuid())) {
-			// TODO remove old ring of recruitment entry
-			final UUID ownerUUID = minionData.ownerUuid();
+		final RingOfGatheringMinionData minionData = this.getExistingDataOrNull(AttachmentRegistry.RING_OF_GATHERING_MINION_DATA);
+		if (uuid != null && minionData != null && !uuid.equals(minionData.ownerUuid())) {
+			// Remove old Ring of Gathering entry
+			MinionHelper.removeMinion(this.level(), this);
 		}
 	}
 	
@@ -386,7 +385,7 @@ public class Emberling extends TamableAnimal implements BLEntity, Enemy, BLEntit
 			RingOfGatheringMinionData minionData = new RingOfGatheringMinionData(playerUUID, minionUUID, 0);
 			
 			// Get player ring of gathering data
-			RingOfGatheringData ownerData = RingOfGatheringStorageManager.getPlayerData(serverplayer.level(), playerUUID);
+			RingOfGatheringData ownerData = RingOfGatheringStorageManager.getPlayerData(serverplayer.serverLevel(), playerUUID);
 			
 			// New minion entry
 			MinionHolder minionHolder = MinionHolder.uninitialized(this.getUUID());

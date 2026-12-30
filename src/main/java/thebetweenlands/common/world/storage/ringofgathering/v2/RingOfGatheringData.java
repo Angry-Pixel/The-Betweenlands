@@ -151,6 +151,11 @@ public class RingOfGatheringData implements INBTSerializable<CompoundTag> {
 	public void setMinionHolder(UUID minionUUID, MinionHolder minionHolder) {
 		this.minionData.put(minionUUID, minionHolder);
 	}
+	
+	@Nullable
+	public MinionHolder removeMinionHolder(UUID minionUUID) {
+		return this.minionData.remove(minionUUID);
+	}
 
 	public MinionHolder getOrCreateMinionHolder(RingOfGatheringMinionData minion) {
 		if (!minion.isValid() || !Objects.equals(minion.ownerUuid(), this.playerUUID)) {

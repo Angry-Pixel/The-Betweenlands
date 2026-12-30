@@ -4,6 +4,8 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
 
+import javax.annotation.Nullable;
+
 import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import net.minecraft.server.MinecraftServer;
@@ -146,12 +148,19 @@ public class RingOfGatheringStorageManager {
 	}
 	
 	/**
-	 * Gets the {@link RingOfGatheringStorage} for the player with UUID {@code uuid}
+	 * Returns whether a level is the level that this data is stored on
 	 * @param level
-	 * @param uuid
 	 * @return
-	 * 
-	 * @requires !level.isClientSide()
+	 */
+	public boolean isStorageLevel(LevelAccessor level) {
+		return level == this.level;
+	}
+	
+	// #region storage access
+	/**
+	 * Gets the {@link RingOfGatheringStorage} for the player with UUID {@code uuid}.
+	 * Creates a new storage for the player if one did not already exist.
+	 * @param uuid
 	 */
 	public RingOfGatheringStorage getStorage(UUID uuid) {
 		assert this.isValid();
@@ -167,24 +176,29 @@ public class RingOfGatheringStorageManager {
 		this.loadedStorage.put(uuid, storage);
 		return storage;
 	}
+
 	
 	/**
-	 * Returns whether a level is the level that this data is stored on
-	 * @param level
-	 * @return
+	 * Gets the {@link RingOfGatheringStorage} for the player with UUID {@code uuid}.
+	 * Returns {@code null} if the player does not already have a storage.
+	 * @param uuid
 	 */
-	public boolean isStorageLevel(LevelAccessor level) {
-		return level == this.level;
+	@Nullable
+	public RingOfGatheringStorage getExistingStorage(UUID uuid) {
+		assert this.isValid();
+		
+		// Get the data storage for this server
+		DimensionDataStorage dataStorage = this.getDataStorage();
+		
+		// Get the name of this player's minion storage
+		String storageName = RingOfGatheringStorage.ID_PREFIX + uuid.toString();
+		
+		// Get and return the storage data associated with this uuid
+		RingOfGatheringStorage storage = dataStorage.get(RingOfGatheringStorage.factory(uuid), storageName);
+		this.loadedStorage.put(uuid, storage);
+		return storage;
 	}
-	
-	/**
-	 * Unloads {@link RingOfGatheringStorage} instances that are no longer necessary
-	 * (i.e. the owner is offline, all their minions are unloaded, and they have no dirty data to write)
-	 */
-	public void cleanupStorage() {
-		// TODO
-	}
-	
+
 	/**
 	 * Gets the loaded ring of gathering data associated with an owner UUID, or creates/loads the storage for it otherwise
 	 * @param ownerUUID
@@ -199,7 +213,25 @@ public class RingOfGatheringStorageManager {
 		
 		return storage.getUserData();
 	}
-	
+
+	/**
+	 * Gets the loaded ring of gathering data associated with an owner UUID, or returns {@code null} if it does not already exist
+	 * @param ownerUUID
+	 * @return
+	 */
+	@Nullable
+	public RingOfGatheringData getExistingOwnerData(UUID ownerUUID) {
+		RingOfGatheringStorage storage = this.loadedStorage.get(ownerUUID);
+		
+		if (storage == null) {
+			storage = this.getExistingStorage(ownerUUID);
+		}
+		
+		return storage == null ? null : storage.getUserData();
+	}
+	// #endregion storage access
+
+	// #region minion data access
 	/**
 	 * Gets the associated minion holder for a minion's data.
 	 * If {@link RingOfGatheringMinionData#ownerUuid() the owner} has no minion with the
@@ -220,6 +252,16 @@ public class RingOfGatheringStorageManager {
 		
 		return ownerData.getOrCreateMinionHolder(minionUUID);
 	}
+	// #endregion minion data access
+
+	// #region storage handling
+	/**
+	 * Unloads {@link RingOfGatheringStorage} instances that are no longer necessary
+	 * (i.e. the owner is offline, all their minions are unloaded, and they have no dirty data to write)
+	 */
+	public void cleanupStorage() {
+		// TODO
+	}
 	
 	/**
 	 * Called at the start of every server tick
@@ -228,4 +270,5 @@ public class RingOfGatheringStorageManager {
 		// TODO recheckAlive
 		
 	}
+	// #endregion storage handling
 }

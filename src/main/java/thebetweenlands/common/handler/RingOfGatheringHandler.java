@@ -2,8 +2,6 @@ package thebetweenlands.common.handler;
 
 import java.util.Objects;
 
-import javax.annotation.Nullable;
-
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -21,7 +19,7 @@ import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import thebetweenlands.common.TheBetweenlands;
 import thebetweenlands.common.component.entity.RingOfGatheringMinionData;
-import thebetweenlands.common.registries.AttachmentRegistry;
+import thebetweenlands.common.component.entity.minion.MinionHelper;
 import thebetweenlands.common.world.storage.ringofgathering.RingOfGatheringStorageManager;
 import thebetweenlands.common.world.storage.ringofgathering.v2.IMinionInstance;
 import thebetweenlands.common.world.storage.ringofgathering.v2.IMinionPosition;
@@ -87,73 +85,6 @@ public class RingOfGatheringHandler {
 	
 	
 	// #region helper methods
-	/**
-	 * Is the entity valid as a minion?
-	 * @param entity
-	 * @return
-	 */
-	public static boolean isValidMinion(Entity entity) {
-		return entity != null && !(entity instanceof Player);
-	}
-	
-	/**
-	 * If {@code entity} is a valid minion, gets the minion data attachment
-	 * on {@code entity}; otherwise, returns {@code null}
-	 * @param entity
-	 * @return
-	 * 
-	 * @ensures (\result != null) ==> isValidMinion(entity)
-	 * @ensures (\result != null) ==> \old(entity.hasData(AttachmentRegistry.RING_OF_GATHERING_MINION_DATA))
-	 * @ensures (\result != null) ==> (\result == \old(entity.getData(AttachmentRegistry.RING_OF_GATHERING_MINION_DATA)))
-	 * @ensures (\result != null) ==> \result.isValid()
-	 */
-	@Nullable
-	public static RingOfGatheringMinionData getMinionData(Entity entity) {
-		if (isValidMinion(entity)) {
-			@Nullable
-			RingOfGatheringMinionData minionData = entity.getExistingDataOrNull(AttachmentRegistry.RING_OF_GATHERING_MINION_DATA);
-			
-			if (minionData != null && minionData.isValid()) {
-				return minionData;
-			}
-		}
-		
-		return null;
-	}
-	
-	/**
-	 * Returns whether the entity with minion data {@code minionData} is outdated on minion holder {@code minionHolder}
-	 * @param minionHolder
-	 * @param minionData
-	 * @return
-	 */
-	private static boolean isOutdatedMinion(MinionHolder minionHolder, RingOfGatheringMinionData minionData) {
-		if (minionHolder.isInitialized()) {
-			return minionData.minionGeneration() < minionHolder.getInstance().getMinionState().getGeneration();
-		}
-		return false;
-	}
-
-	/**
-	 * Gets the minion data associated with the {@code player}.
-	 * Returns {@code null} if there is no minion data associated with {@code player},
-	 * or if {@code player} is not a server player.
-	 * @param entity
-	 * @return
-	 * 
-	 * @ensures (\result != null) ==> !level.isClientSide()
-	 * @ensures (\result != null) ==> (player instanceof ServerPlayer)
-	 */
-	public static RingOfGatheringData getPlayerData(Level level, Entity player) {
-		if (level.isClientSide() || !(player instanceof ServerPlayer)) {
-			// Only runs on the server
-			// Only runs when equipped by a player
-			return null;
-		}
-
-		// Get the player's Ring of Gathering data
-		return RingOfGatheringStorageManager.getPlayerData(level, player.getUUID());
-	}
 	// #endregion helper methods
 	
 	private static MinionStatus getStatus(Entity entity) {
@@ -228,7 +159,7 @@ public class RingOfGatheringHandler {
 		final Entity entity = event.getEntity();
 		final RingOfGatheringMinionData minionData;
 		
-		if (level.isClientSide() || entity.isRemoved() || (minionData = getMinionData(entity)) == null) {
+		if (level.isClientSide() || entity.isRemoved() || (minionData = MinionHelper.getMinionData(entity)) == null) {
 			// Only run on the server
 			// Do not run for entities that are already removed
 			// Only run with valid minions
@@ -257,7 +188,7 @@ public class RingOfGatheringHandler {
 			// 1. Prevent any minions with an outdated generation from spawning
 			// 2. Update the status of any minions to ALIVE
 
-			if (isOutdatedMinion(minionHolder, minionData)) {
+			if (MinionHelper.isOutdatedMinion(minionHolder, minionData)) {
 				// Prevent any minions with an outdated generation from spawning
 				event.setCanceled(true);
 			} else {
@@ -310,7 +241,7 @@ public class RingOfGatheringHandler {
 		final Entity entity = event.getEntity();
 		final RingOfGatheringMinionData minionData;
 		
-		if (level.isClientSide() || (minionData = getMinionData(entity)) == null) {
+		if (level.isClientSide() || (minionData = MinionHelper.getMinionData(entity)) == null) {
 			// Only run on the server
 			// Only run with valid minions
 			return;
@@ -336,7 +267,7 @@ public class RingOfGatheringHandler {
 		}
 		
 		// If the minion is outdated, ignore
-		if (isOutdatedMinion(minionHolder, minionData)) {
+		if (MinionHelper.isOutdatedMinion(minionHolder, minionData)) {
 			return;
 		}
 
@@ -419,7 +350,7 @@ public class RingOfGatheringHandler {
 		final Level level = entity.level();
 		final RingOfGatheringMinionData minionData;
 		
-		if (level.isClientSide() || (minionData = getMinionData(entity)) == null) {
+		if (level.isClientSide() || (minionData = MinionHelper.getMinionData(entity)) == null) {
 			// Only run on the server
 			// Only run with valid minions
 			return;
@@ -443,7 +374,7 @@ public class RingOfGatheringHandler {
 		}
 		
 		// If the minion is outdated, ignore
-		if (isOutdatedMinion(minionHolder, minionData)) {
+		if (MinionHelper.isOutdatedMinion(minionHolder, minionData)) {
 			return;
 		}
 
@@ -485,7 +416,7 @@ public class RingOfGatheringHandler {
 		final Level level = player.level();
 
 		// Get the player's Ring of Gathering data
-		RingOfGatheringData ownerData = getPlayerData(level, player);
+		RingOfGatheringData ownerData = MinionHelper.getPlayerData(level, player);
 		
 		if (ownerData != null) {
 			ownerData.setHasRingEquipped(RingOfGatheringData.hasRingEquipped(player));
@@ -501,7 +432,7 @@ public class RingOfGatheringHandler {
 		final Level level = player.level();
 
 		// Get the player's Ring of Gathering data
-		RingOfGatheringData ownerData = getPlayerData(level, player);
+		RingOfGatheringData ownerData = MinionHelper.getPlayerData(level, player);
 		
 		if (ownerData != null) {
 			assert player instanceof ServerPlayer : "getPlayerData() postcondition";
@@ -521,7 +452,7 @@ public class RingOfGatheringHandler {
 		final Level level = player.level();
 
 		// Get the player's Ring of Gathering data
-		RingOfGatheringData ownerData = getPlayerData(level, player);
+		RingOfGatheringData ownerData = MinionHelper.getPlayerData(level, player);
 		
 		if (ownerData != null) {
 			// Remove owner player
