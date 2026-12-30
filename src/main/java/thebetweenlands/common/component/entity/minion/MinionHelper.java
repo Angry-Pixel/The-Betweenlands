@@ -5,14 +5,19 @@ import java.util.UUID;
 
 import javax.annotation.Nullable;
 
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import thebetweenlands.common.registries.AttachmentRegistry;
 import thebetweenlands.common.world.storage.ringofgathering.RingOfGatheringStorageManager;
+import thebetweenlands.common.world.storage.ringofgathering.v2.IMinionEntityData;
+import thebetweenlands.common.world.storage.ringofgathering.v2.IMinionInstance;
+import thebetweenlands.common.world.storage.ringofgathering.v2.IMinionState;
 import thebetweenlands.common.world.storage.ringofgathering.v2.MinionHolder;
 import thebetweenlands.common.world.storage.ringofgathering.v2.MinionInstance;
 import thebetweenlands.common.world.storage.ringofgathering.v2.MinionStatus;
@@ -276,4 +281,60 @@ public class MinionHelper {
 	}
 	
 	// #endregion adding/removing a minion
+	
+	// #region reconstruct a minion
+	/**
+	 * Attempts to reconstruct a minion's entity from its entity data.
+	 * Increments the generation of the minion entry and adds the relevant minion data attachment to the reconstructed entity.
+	 * If successfully reconstructed, the reconstructed entity is set as the active entity of the minion entry.
+	 * The reconstructed entity is not moved from its default position or added to {@code level}.
+	 * 
+	 * @param level
+	 * @param player
+	 * @param minionEntry
+	 * @return
+	 * 
+	 * @ensures !minionEntry.isInitialized() ==> \result == null
+	 * @ensures !minionEntry.getInstance().hasEntityData() ==> \result == null
+	 */
+	@Nullable
+	public static Entity reconstructEntity(Level level, Player player, MinionHolder minionEntry) {
+		final IMinionInstance instance;
+		if (!minionEntry.isInitialized() || !(instance = minionEntry.getInstance()).hasEntityData()) {
+			return null;
+		}
+		
+		final IMinionState state = instance.getMinionState();
+		final IMinionEntityData entityData = instance.getEntityData();
+		
+		// Get entity type
+		final EntityType<?> entityType = entityData.getEntityType();
+		final CompoundTag entityNBT = entityData.getEntityNBT();
+
+		// Do passengers need reconstruction?
+		// I think maybe not, because we don't track passengers and can't prevent their duplication
+
+		// Construct entity
+		Entity entity = entityType.create(level);
+		
+		if (entity == null) {
+			// Entity could not be constructed
+			return null;
+		}
+		
+		// Load the entity's data from nbt
+		entity.load(entityNBT);
+		
+		final long generation = state.getGeneration() + 1;
+		
+		// Set minion id
+		entity.setData(AttachmentRegistry.RING_OF_GATHERING_MINION_DATA, new RingOfGatheringMinionData(player.getUUID(), minionEntry.getUUID(), generation));
+
+		// Update minion data
+		minionEntry.setActiveEntity(entity);
+		instance.setStatus(MinionStatus.ALIVE, generation);
+		
+		return entity;
+	}
+	// #endregion reconstruct a minion
 }

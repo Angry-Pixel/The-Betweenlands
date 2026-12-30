@@ -3,8 +3,6 @@ package thebetweenlands.common.item.equipment;
 import java.util.Set;
 import java.util.UUID;
 
-import javax.annotation.Nullable;
-
 import com.machinezoo.noexception.optional.OptionalBoolean;
 
 import net.minecraft.nbt.CompoundTag;
@@ -16,17 +14,14 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import thebetweenlands.api.storage.IOfflinePlayerDataManager;
+import thebetweenlands.common.TheBetweenlands;
 import thebetweenlands.common.component.entity.minion.MinionHelper;
-import thebetweenlands.common.component.entity.minion.RingOfGatheringMinionData;
 import thebetweenlands.common.handler.OfflinePlayerDataHandler;
-import thebetweenlands.common.registries.AttachmentRegistry;
 import thebetweenlands.common.registries.DataComponentRegistry;
-import thebetweenlands.common.world.storage.ringofgathering.v2.IMinionEntityData;
 import thebetweenlands.common.world.storage.ringofgathering.v2.IMinionInstance;
 import thebetweenlands.common.world.storage.ringofgathering.v2.IMinionState;
 import thebetweenlands.common.world.storage.ringofgathering.v2.MinionHolder;
@@ -150,33 +145,21 @@ public class RingOfGatheringItem extends RingItem {
 		}
 	}
 	
-	@Nullable
-	private static Entity reconstructEntity(IMinionInstance instance) {
-		if (instance.hasEntityData()) {
-			final IMinionEntityData entityData = instance.getEntityData();
-			// Get entity type
-			final EntityType<?> entityType = entityData.getEntityType();
-			
-		}
-		
-		return null;
-	}
-	
 	/**
 	 * Attempts to teleport or reconstruct a minion and teleport it to the player
 	 * @param targetLevel
 	 * @param player
-	 * @param minionData
+	 * @param minionEntry
 	 */
-	private static void teleportMinionTo(ServerLevel targetLevel, ServerPlayer player, MinionHolder minionData) {
-		if (minionData.isAlive()) {
+	private static void teleportMinionTo(ServerLevel targetLevel, ServerPlayer player, MinionHolder minionEntry) {
+		if (minionEntry.isAlive()) {
 			// If the minion is alive (i.e. currently loaded as an entity) then teleport it to the player
-			Entity minion = minionData.getActiveEntity();
+			Entity minion = minionEntry.getActiveEntity();
 			
 			minion.teleportTo(targetLevel, player.getX(), player.getY(), player.getZ(), Set.of(), minion.getYRot(), minion.getXRot());
-		} else if (minionData.isInitialized()) {
+		} else if (minionEntry.isInitialized()) {
 			// The minion is unloaded or dead
-			IMinionInstance instance = minionData.getInstance();
+			IMinionInstance instance = minionEntry.getInstance();
 			
 			final IMinionState state = instance.getMinionState();
 			
@@ -189,32 +172,13 @@ public class RingOfGatheringItem extends RingItem {
 			//      only reconstruct the entity if it cannot be found from its position
 			
 			// Reconstruct entity
-			if (instance.hasEntityData()) {
-				final IMinionEntityData entityData = instance.getEntityData();
+			Entity entity = MinionHelper.reconstructEntity(targetLevel, player, minionEntry);
+			if (entity != null) {
+				// Minion was successfully reconstructed,
+				// but it's not added to the level or anything yet
 				
-				// Get entity type
-				final EntityType<?> entityType = entityData.getEntityType();
-				final CompoundTag entityNBT = entityData.getEntityNBT();
-				
-				// TODO move reconstruction to a helper method
-				// TODO do passengers need reconstruction?
-				//      I think maybe not, because we don't track passengers and can't prevent their duplication
-				
-				// Construct entity
-				Entity entity = entityType.create(targetLevel);
-				entity.load(entityNBT);
-				
-				// Move to position
+				// Move to the player's position
 				entity.moveTo(player.getX(), player.getY(), player.getZ(), player.getYRot(), player.getXRot());
-				
-				final long generation = state.getGeneration() + 1;
-				
-				// Set minion id
-				entity.setData(AttachmentRegistry.RING_OF_GATHERING_MINION_DATA, new RingOfGatheringMinionData(player.getUUID(), minionData.getUUID(), generation));
-				
-				// Update minion data
-				minionData.setActiveEntity(entity);
-				instance.setStatus(MinionStatus.ALIVE, generation);
 				
 				// Add to level
 				targetLevel.addFreshEntity(entity);
