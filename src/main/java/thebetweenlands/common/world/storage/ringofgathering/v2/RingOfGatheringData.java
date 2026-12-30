@@ -17,9 +17,9 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.common.util.INBTSerializable;
 import thebetweenlands.api.storage.IOfflinePlayerDataManager;
 import thebetweenlands.common.TheBetweenlands;
-import thebetweenlands.common.component.entity.RingOfGatheringMinionData;
 import thebetweenlands.common.component.entity.equipment.EquipmentHelper;
 import thebetweenlands.common.component.entity.equipment.EquipmentInventoryType;
+import thebetweenlands.common.component.entity.minion.RingOfGatheringMinionData;
 import thebetweenlands.common.registries.ItemRegistry;
 
 /**

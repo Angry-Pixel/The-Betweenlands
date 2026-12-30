@@ -12,7 +12,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.storage.DimensionDataStorage;
-import thebetweenlands.common.component.entity.RingOfGatheringMinionData;
+import thebetweenlands.common.component.entity.minion.RingOfGatheringMinionData;
 import thebetweenlands.common.component.level.BetweenlandsServer;
 import thebetweenlands.common.world.storage.ringofgathering.v2.MinionHolder;
 import thebetweenlands.common.world.storage.ringofgathering.v2.RingOfGatheringData;

@@ -1,4 +1,4 @@
-package thebetweenlands.common.component.entity;
+package thebetweenlands.common.component.entity.minion;
 
 import java.util.Objects;
 import java.util.UUID;
