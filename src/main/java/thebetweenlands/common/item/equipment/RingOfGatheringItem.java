@@ -6,7 +6,7 @@ import net.minecraft.world.Container;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import thebetweenlands.common.handler.RingOfGatheringHandler;
+import thebetweenlands.common.component.entity.minion.MinionHelper;
 import thebetweenlands.common.registries.DataComponentRegistry;
 import thebetweenlands.common.world.storage.ringofgathering.v2.RingOfGatheringData;
 
@@ -24,7 +24,7 @@ public class RingOfGatheringItem extends RingItem {
 	
 	@Override
 	public void onEquipmentTick(ItemStack stack, Entity entity, Container inventory) {
-		RingOfGatheringData ownerData = RingOfGatheringHandler.getPlayerData(entity.level(), entity);
+		RingOfGatheringData ownerData = MinionHelper.getPlayerData(entity.level(), entity);
 		
 		if (ownerData != null) {
 			ownerData.setHasRingEquipped(true);
@@ -34,7 +34,7 @@ public class RingOfGatheringItem extends RingItem {
 	@Override
 	public void postUnequip(ItemStack stack, Entity entity, Container inventory) {
 		// Has to be in postUnequip because they might have a second ring equipped
-		RingOfGatheringData ownerData = RingOfGatheringHandler.getPlayerData(entity.level(), entity);
+		RingOfGatheringData ownerData = MinionHelper.getPlayerData(entity.level(), entity);
 		
 		if (ownerData != null) {
 			ownerData.setHasRingEquipped(RingOfGatheringData.hasRingEquipped(entity));
