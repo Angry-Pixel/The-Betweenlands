@@ -9,6 +9,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
@@ -53,8 +54,10 @@ public class OfflinePlayerDataHandler {
 	
 	public static void init() {
 		// Player login / logout events
-		NeoForge.EVENT_BUS.addListener(OfflinePlayerDataHandler::onPlayerJoin);
-		NeoForge.EVENT_BUS.addListener(OfflinePlayerDataHandler::onPlayerLeave);
+		// Event priorities are so that playerdata is loaded before  PlayerLoggedInEvent  at EventPriority.NORMAL,
+		//                                            unloaded after PlayerLoggedOutEvent at EventPriority.NORMAL
+		NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, OfflinePlayerDataHandler::onPlayerJoin);
+		NeoForge.EVENT_BUS.addListener(EventPriority.LOW,  OfflinePlayerDataHandler::onPlayerLeave);
 
 		// Save / load events
 		NeoForge.EVENT_BUS.addListener(OfflinePlayerDataHandler::onPlayerSave);

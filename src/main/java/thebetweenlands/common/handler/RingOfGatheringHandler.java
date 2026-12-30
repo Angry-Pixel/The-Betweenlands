@@ -20,6 +20,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import thebetweenlands.common.TheBetweenlands;
 import thebetweenlands.common.component.entity.minion.MinionHelper;
 import thebetweenlands.common.component.entity.minion.RingOfGatheringMinionData;
+import thebetweenlands.common.item.equipment.RingOfGatheringItem;
 import thebetweenlands.common.world.storage.ringofgathering.RingOfGatheringStorageManager;
 import thebetweenlands.common.world.storage.ringofgathering.v2.IMinionInstance;
 import thebetweenlands.common.world.storage.ringofgathering.v2.IMinionPosition;
@@ -497,6 +498,9 @@ public class RingOfGatheringHandler {
 			// Set the owner player to the newly added player entity
 			ownerData.setOwnerPlayer((ServerPlayer) player);
 			// No markDirty because this isn't serialized
+			
+			// Update offline playerdata too
+			RingOfGatheringItem.setRingEquippedOffline(player, RingOfGatheringData.hasRingEquipped(player));
 		}
 	}
 	
@@ -515,6 +519,9 @@ public class RingOfGatheringHandler {
 			// Remove owner player
 			ownerData.removeOwnerPlayer();
 			// No markDirty because this isn't serialized
+
+			// Update offline playerdata too
+			RingOfGatheringItem.setRingEquippedOffline(player, RingOfGatheringData.hasRingEquipped(player));
 		}
 	}
 }
