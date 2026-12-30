@@ -9,6 +9,7 @@ import javax.annotation.Nullable;
 import com.machinezoo.noexception.optional.OptionalBoolean;
 
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ObjectCollection;
 import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -194,6 +195,10 @@ public class RingOfGatheringData implements INBTSerializable<CompoundTag> {
 
 	public MinionHolder getOrCreateMinionHolder(UUID minionUUID) {
 		return this.minionData.computeIfAbsent(minionUUID, MinionHolder::uninitialized);
+	}
+	
+	public ObjectCollection<MinionHolder> getAllMinionEntries() {
+		return this.minionData.values();
 	}
 	// #endregion minion access
 	
