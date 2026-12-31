@@ -1,19 +1,23 @@
 package thebetweenlands.util;
 
+import java.util.function.Function;
+
 import com.mojang.datafixers.util.Function11;
 import com.mojang.datafixers.util.Function7;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
+import com.mojang.serialization.Dynamic;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.saveddata.maps.MapDecoration;
-
-import java.util.function.Function;
 
 public class ExtraCodecs {
 	public static final StreamCodec<ByteBuf, ChunkPos> CHUNK_POS_CODEC = StreamCodec.composite(ByteBufCodecs.INT, o -> o.x, ByteBufCodecs.INT, o -> o.z, ChunkPos::new);
@@ -29,7 +33,9 @@ public class ExtraCodecs {
 			.validate(
 	                value -> value.compareTo(0.0D) > 0 ? DataResult.success(value) : DataResult.error(() -> "Value must be positive: " + value)
 	            );
-
+	
+	public static final Codec<Tag> NBT = Codec.PASSTHROUGH.xmap(dynamic -> dynamic.convert(NbtOps.INSTANCE).getValue(), tag -> new Dynamic<>(NbtOps.INSTANCE, tag.copy()));
+	
 	public static <B, C, T1, T2, T3, T4, T5, T6, T7> StreamCodec<B, C> composite(
 		final StreamCodec<? super B, T1> codec1,
 		final Function<C, T1> getter1,
