@@ -8,7 +8,8 @@ import com.mojang.serialization.Codec;
 
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
-import thebetweenlands.common.world.storage.ringofgathering.v2.MinionHolder;
+import thebetweenlands.api.minion.entry.IMinionEntry;
+import thebetweenlands.common.world.storage.ringofgathering.v2.IMinionEntityData;
 
 /**
  * Used for summoning non-dead minions back to the player when the Ring of Gathering is activated.
@@ -23,7 +24,7 @@ public interface IMinionSummonType<T> {
 	 * @param minionEntry the minion entry for the minion being summoned
 	 * @param minion      the alive minion entity that is being summoned
 	 */
-	public default void teleportAliveMinion(T config, ServerPlayer summoner, MinionHolder minionEntry, Entity minion) {
+	public default void teleportAliveMinion(T config, ServerPlayer summoner, IMinionEntry minionEntry, Entity minion) {
 		teleportAliveMinionDefault(summoner, minionEntry, minion);
 	}
 
@@ -32,10 +33,11 @@ public interface IMinionSummonType<T> {
 	 * @param config      the summon config stored with this minion entry
 	 * @param summoner    the minion's owner, summoning the minion to their position
 	 * @param minionEntry the minion entry for the minion being summoned
+	 * @param entityData  the entity data associated with this minion
 	 * @return the minion entity that was teleported to the summoner, or {@code null} if the summon failed
 	 */
 	@Nullable
-	public Entity teleportUnloadedMinion(T config, ServerPlayer summoner, MinionHolder minionEntry);
+	public Entity teleportUnloadedMinion(T config, ServerPlayer summoner, IMinionEntry minionEntry, IMinionEntityData entityData);
 	
 	/**
 	 * {@return a codec for the config that this {@link IMinionSummonType} uses}
@@ -43,12 +45,12 @@ public interface IMinionSummonType<T> {
 	public Codec<T> codec();
 
 	/**
-	 * Default implementation of {@link #teleportAliveMinion(Object, ServerPlayer, MinionHolder, Entity)}.
+	 * Default implementation of {@link #teleportAliveMinion(Object, ServerPlayer, IMinionEntry, Entity)}.
 	 * @param summoner    the minion's owner, summoning the minion to their position
 	 * @param minionEntry the minion entry for the minion being summoned
 	 * @param minion      the alive minion entity that is being teleported
 	 */
-	public static void teleportAliveMinionDefault(ServerPlayer summoner, MinionHolder minionEntry, Entity minion) {
+	public static void teleportAliveMinionDefault(ServerPlayer summoner, IMinionEntry minionEntry, Entity minion) {
 		minion.teleportTo(summoner.serverLevel(), summoner.getX(), summoner.getY(), summoner.getZ(), Set.of(), minion.getYRot(), minion.getXRot());
 	}
 	
