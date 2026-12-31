@@ -1,11 +1,8 @@
 package thebetweenlands.api.minion.entry;
 
-import java.util.UUID;
-
-import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
-public interface IMinionEntry {
+public interface IMinionEntry extends IMinionUUID {
 	
 	/**
 	 * Does this minion entry have an initialized instance?
@@ -15,14 +12,6 @@ public interface IMinionEntry {
 	 * @ensures \result <==> this.getInstance() != null
 	 */
 	public boolean isInitialized();
-
-	/**
-	 * Get the Minion UUID (which is not necessarily the same as the minion's Entity UUID).
-	 * @return the minion uuid
-	 * @pure
-	 */
-	@Nonnull
-	public UUID getUUID();
 	
 	/**
 	 * {@return the initialized minion instance associated with this entry,
@@ -30,6 +19,7 @@ public interface IMinionEntry {
 	 * 
 	 * @pure
 	 * @ensures this.isInitialized() <==> \result != null
+	 * @ensures this.isInitialized()  ==> Objects.equals(this.getUUID(), \result.getUUID())
 	 */
 	@Nullable
 	public IMinionAccessor getInstance();

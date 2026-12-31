@@ -10,10 +10,10 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
+import thebetweenlands.api.capability.minion.IRingOfGatheringMinion;
+import thebetweenlands.api.minion.IMinionResurrectionType;
+import thebetweenlands.api.minion.IMinionSummonType;
 import thebetweenlands.api.minion.entry.IMinionAccessor;
-import thebetweenlands.api.minion.entry.IMinionEntityData;
-import thebetweenlands.api.minion.entry.IMinionPosition;
-import thebetweenlands.api.minion.entry.IMinionState;
 import thebetweenlands.api.minion.entry.MinionStatus;
 
 /**
@@ -25,13 +25,6 @@ public interface IMinionInstance extends IMinionAccessor {
 
 	// #region minion id
 	/**
-	 * Gets a minion's identifying data
-	 * @return
-	 */
-	@Nonnull
-	public IMinionState getMinionState();
-
-	/**
 	 * Set the minion's status and generation
 	 * @param status
 	 * @param generation
@@ -39,8 +32,67 @@ public interface IMinionInstance extends IMinionAccessor {
 	 * @throws IllegalStateException if the current status is not {@link MinionStatus#INVALID}
 	 *                               {@code status} is {@link MinionStatus#INVALID}
 	 */
+	@Deprecated(forRemoval = true) // TODO remove in favour of the other ones
 	public void setStatus(MinionStatus status, long generation);
 
+	// #region active entity accessors
+	/**
+	 * Sets the active (loaded) entity associated with this minion entry
+	 * @param activeEntity
+	 * 
+	 * @requires activeEntity != null
+	 * @ensures this.getActiveEntity() == activeEntity
+	 */
+	public void setActiveEntity(@Nonnull Entity entity);
+
+	/**
+	 * Removes the active (loaded) entity associated with this minion entry
+	 * @param activeEntity
+	 * 
+	 * @ensures this.getActiveEntity() == null
+	 */
+	public void removeActiveEntity();
+
+	/**
+	 * {@return the active (loaded) entity associated with this minion entry}
+	 * 
+	 * @pure
+	 * @ensures (this.getStatus() == MinionStatus.ALIVE) ==> \result != null
+	 */
+	@Nullable
+	public Entity getActiveEntity();
+	// #endregion active entity accessors
+
+	// #region status setters
+	public void setAlive(Entity entity, long generation);
+
+	public <T> void setUnloaded(IMinionSummonType<T> type, T config, long generation);
+
+	public <T> void setDead(IMinionResurrectionType<T> type, T config, long generation);
+
+	public default void setUnloaded(IRingOfGatheringMinion minion, long generation) {
+		setUnloadedGenericsFtw(this, minion, minion.getSummonType(), generation);
+	}
+
+	public default void setDead(IRingOfGatheringMinion minion, long generation) {
+		setDeadGenericsFtw(this, minion, minion.getResurrectionType(), generation);
+	}
+
+	private static <T> void setUnloadedGenericsFtw(IMinionInstance obj, IRingOfGatheringMinion minion, IMinionSummonType<T> type, long generation) {
+		obj.setUnloaded(type, minion.createSummonConfig(type), generation);
+	}
+	
+	private static <T> void setDeadGenericsFtw(IMinionInstance obj, IRingOfGatheringMinion minion, IMinionResurrectionType<T> type, long generation) {
+		obj.setDead(type, minion.createResurrectionConfig(type), generation);
+	}
+	// #endregion status setters
+
+	// #region summon/resurrect setters
+	public <T> void setSummonHandler(IMinionSummonType<T> type, T config);
+
+	public <T> void setResurrectHandler(IMinionResurrectionType<T> type, T config);
+	// #endregion summon/resurrect setters
+	
 	/**
 	 * Sets the generation
 	 * @param generation
@@ -49,32 +101,6 @@ public interface IMinionInstance extends IMinionAccessor {
 	// #endregion minion id
 	
 	// #region entity data
-	/**
-	 * Returns whether this minion entry contains fully parsed entity data
-	 * 
-	 * <p>
-	 * If the entity data is only partially parsed (e.g. entity type is {@code "erebus:grasshopper"},
-	 * but the mod adding that entity isn't loaded), then this will return {@code false}
-	 * </p>
-	 * @return
-	 * 
-	 * @ensures  \result ==> (this.getEntityData() != null)
-	 * @ensures !\result ==> (this.getEntityData() == null)
-	 */
-	public boolean hasEntityData();
-	
-	/**
-	 * Gets the entity data that is held by this minion entry
-	 * 
-	 * <p>Nonnull only when {@link #hasEntityData()} is {@code true}</p>
-	 * @return
-	 * 
-	 * @ensures this.hasEntityData() == \old(this.hasEntityData())
-	 * @ensures this.hasEntityData() <==> (\result != null)
-	 */
-	@Nullable
-	public IMinionEntityData getEntityData();
-
 	/**
 	 * Updates the entity type and entity NBT from an existing entity
 	 * 
@@ -101,33 +127,6 @@ public interface IMinionInstance extends IMinionAccessor {
 	// #endregion
 
 	// #region entity data
-	/**
-	 * Returns whether this minion entry contains fully parsed position data
-	 * 
-	 * <p>
-	 * If the position is only partially parsed (e.g. the dimension key
-	 * is {@code "aether:the_aether"}, but the mod/datapack adding that
-	 * dimension isn't loaded), then this will return {@code false}
-	 * </p>
-	 * @return
-	 * 
-	 * @ensures  \result ==> (this.getPosition() != null)
-	 * @ensures !\result ==> (this.getPosition() == null)
-	 */
-	public boolean hasPosition();
-
-	/**
-	 * Gets the position data that is held by this minion entry
-	 * 
-	 * <p>Nonnull only when {@link #hasPosition()} is {@code true}</p>
-	 * @return
-	 * 
-	 * @ensures this.hasPosition() == \old(this.hasPosition())
-	 * @ensures this.hasPosition() <==> (\result != null)
-	 */
-	@Nullable
-	public IMinionPosition getPosition();
-
 	/**
 	 * Updates the position data that is held by this minion entry
 	 * 

@@ -1,32 +1,15 @@
 package thebetweenlands.api.minion.entry;
 
-import java.util.UUID;
-
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
-public interface IMinionAccessor {
-	// #region minion id
-	/**
-	 * The minion's UUID. This is different to an entity's UUID.
-	 * 
-	 * <p>
-	 * A minion that gets resummoned/resurrected <i>may</i> get assigned
-	 * a new Entity UUID, but its Minion UUID will remain the same.
-	 * </p>
-	 * 
-	 * @return
-	 */
-	@Nonnull
-	public UUID getUUID();
-
+public interface IMinionAccessor extends IMinionUUID {
 	/**
 	 * {@return the minion's status and generation}
 	 * @pure
 	 */
 	@Nonnull
 	public IMinionState getMinionState();
-	// #endregion minion id
 	
 	// #region entity data
 	/**

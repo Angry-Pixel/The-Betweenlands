@@ -31,45 +31,9 @@ import thebetweenlands.api.minion.entry.MinionStatus;
 import thebetweenlands.api.minion.entry.MinionSummonData;
 import thebetweenlands.common.TheBetweenlands;
 
-public final class MinionInstance implements INBTSerializable<CompoundTag>, IMinionInstance, IMinionState {
+public final class MinionInstance extends MinionInstanceBase implements INBTSerializable<CompoundTag>, IMinionInstance, IMinionState {
 
 	// #region fields
-
-	// #region minion info fields
-	// These fields are critical for identifying a minion
-	/**
-	 * The minion's current status.<br>
-	 * {@link MinionStatus#ALIVE} is serialized as {@link MinionStatus#UNLOADED}.
-	 * 
-	 * <p>Additionally: If any minion is alive, then the owner's recruitment data is kept in memory even if they aren't online</p>
-	 */
-	@Nonnull
-	private MinionStatus status;
-
-	/**
-	 * The minion's UUID. This is different to an entity's UUID.
-	 * 
-	 * <p>
-	 * A minion that gets resummoned <i>may</i> have a different Entity UUID,
-	 * but the Minion UUID will always be the same.
-	 * </p>
-	 */
-	@Nonnull
-	private final UUID uuid;
-	
-	/**
-	 * The minion's "generation".<br>
-	 * The generation is incremented every time the minion is recreated from NBT,
-	 * and can be used to identify and remove duplicate minions.
-	 * 
-	 * <p>
-	 * I'm not planning on adding integer overflow handling because there's no way one minion gets
-	 * resummoned more than 9 quintillion times
-	 * </p>
-	 */
-	private long generation;
-	// #endregion minion info fields
-
 
 	// #region entity info fields
 	// These fields are critical for reconstructing a minion from NBT
@@ -115,8 +79,8 @@ public final class MinionInstance implements INBTSerializable<CompoundTag>, IMin
 	// #endregion position fields
 	
 	/**
-	 * If a field couldn't be deserialized then the original value is stored here,
-	 * so no information is lost if a minion entry is just deserialized and then reserialized
+	 * If a field couldn't be deserialized, then the original value is stored here.
+	 * This means no information is lost if a minion entry is just deserialized and then reserialized.
 	 */
 	private final Serialized serialized = new Serialized();
 
@@ -164,7 +128,7 @@ public final class MinionInstance implements INBTSerializable<CompoundTag>, IMin
 	 * @param tag
 	 */
 	private MinionInstance(Provider provider, CompoundTag tag) {
-		this.uuid = Objects.requireNonNull(tag.getUUID(MINION_UUID_KEY));
+		super(tag.getUUID(MINION_UUID_KEY));
 		
 		this.deserializeNBT(provider, tag);
 		
@@ -180,9 +144,9 @@ public final class MinionInstance implements INBTSerializable<CompoundTag>, IMin
 		@Nullable ResourceKey<EntityType<?>> entityTypeKey, @Nullable EntityType<?> entityType, @Nullable CompoundTag entityNBT,
 		@Nullable ResourceKey<Level> dimension, @Nullable ChunkPos chunkPos
 	) {
+		super(uuid);
 		// Set minion data fields
 		this.status = status;
-		this.uuid   = uuid;
 		this.generation = generation;
 
 		// Set entity fields
@@ -193,6 +157,8 @@ public final class MinionInstance implements INBTSerializable<CompoundTag>, IMin
 		// Set position fields
 		this.dimensionKey = dimension;
 		this.chunkPos     = chunkPos;
+		
+		// TODO deserialize summon/resurrect handler
 		
 		// Update serialized data
 		this.serialized.reset();
@@ -217,8 +183,7 @@ public final class MinionInstance implements INBTSerializable<CompoundTag>, IMin
 	// #region class invariant
 	@VisibleForDebug
 	public boolean isValid() {
-		Objects.requireNonNull(this.status);
-		Objects.requireNonNull(this.uuid);
+		assert super.isValid();
 		
 		// Assert that serialized data is up-to-date
 		String statusStr     = this.serialized.statusStr;
@@ -247,25 +212,6 @@ public final class MinionInstance implements INBTSerializable<CompoundTag>, IMin
 	// #endregion class invariant
 
 
-	// #region IMinionState implementation
-	@Nonnull
-	@Override
-	public MinionStatus getStatus() {
-		return this.status;
-	}
-
-	@Nonnull
-	@Override
-	public UUID getUUID() {
-		return this.uuid;
-	}
-
-	@Override
-	public long getGeneration() {
-		return this.generation;
-	}
-	// #endregion IMinionState implementation
-
 
 
 	// #region IMinionInstance implementation
@@ -277,6 +223,7 @@ public final class MinionInstance implements INBTSerializable<CompoundTag>, IMin
 	}
 
 	@Override
+	@Deprecated(forRemoval = true)
 	public void setStatus(MinionStatus status, long generation) {
 		Objects.requireNonNull(status);
 		
@@ -450,6 +397,8 @@ public final class MinionInstance implements INBTSerializable<CompoundTag>, IMin
 		tag.putString("dimension", this.serialized.dimensionStr);
 		tag.putLong("chunk_pos", this.chunkPos.toLong());
 		
+		// TODO serialize summon/resurrect handler
+		
 		return tag;
 	}
 
@@ -487,6 +436,8 @@ public final class MinionInstance implements INBTSerializable<CompoundTag>, IMin
 		
 		// Parse the dimension and entity type
 		this.reloadEntries(provider);
+
+		// TODO deserialize summon/resurrect handler
 		
 		assert this.isValid() : "valid after deserialization";
 	}
@@ -665,6 +616,8 @@ public final class MinionInstance implements INBTSerializable<CompoundTag>, IMin
 			} else {
 				this.completed = true;
 			}
+			
+			// TODO require summon/resurrect handlers
 			
 			return new MinionInstance(
 				this.status, this.uuid, this.generation,
