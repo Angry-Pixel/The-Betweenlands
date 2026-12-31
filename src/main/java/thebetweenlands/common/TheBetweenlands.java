@@ -66,6 +66,7 @@ import thebetweenlands.common.registries.MobEffectRegistry;
 import thebetweenlands.common.registries.ParticleRegistry;
 import thebetweenlands.common.registries.PlacementModifierRegistry;
 import thebetweenlands.common.registries.RecipeRegistry;
+import thebetweenlands.common.registries.RingOfGatheringRegistry;
 import thebetweenlands.common.registries.SimulacrumEffectRegistry;
 import thebetweenlands.common.registries.SoundRegistry;
 import thebetweenlands.common.registries.StorageRegistry;
@@ -150,6 +151,7 @@ public class TheBetweenlands {
 		StructureTypeRegistry.PIECE_TYPES.register(eventbus);
 		EarlyGeneratorRegistry.GENERATORS.register(eventbus);
 		BiomeLayerRegistry.BIOME_LAYER_TYPE.register(eventbus);
+		RingOfGatheringRegistry.register(eventbus);
 
 		BetweenlandsConfigSetup.init(eventbus, dist);
 
