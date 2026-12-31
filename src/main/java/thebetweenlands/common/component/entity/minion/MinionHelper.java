@@ -5,14 +5,11 @@ import java.util.UUID;
 
 import javax.annotation.Nullable;
 
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
-import net.neoforged.neoforge.common.util.FakePlayer;
+import thebetweenlands.api.minion.MinionHelperApi;
 import thebetweenlands.api.minion.entry.IMinionEntityData;
 import thebetweenlands.api.minion.entry.IMinionState;
 import thebetweenlands.common.registries.AttachmentRegistry;
@@ -23,30 +20,9 @@ import thebetweenlands.common.world.storage.ringofgathering.v2.MinionInstance;
 import thebetweenlands.common.world.storage.ringofgathering.v2.MinionStatus;
 import thebetweenlands.common.world.storage.ringofgathering.v2.RingOfGatheringData;
 
-public class MinionHelper {
+public class MinionHelper extends MinionHelperApi {
 
 	// #region minion checks
-	/**
-	 * Is the entity valid as a minion?
-	 * @param entity
-	 * @return
-	 */
-	public static boolean isValidMinion(Entity entity) {
-		return entity != null && !(entity instanceof Player);
-	}
-	
-	/**
-	 * Can the entity {@code entity} have Ring of Recruitment minions?
-	 * @param entity
-	 * @return
-	 * 
-	 * @ensures \result ==>  (entity instanceof ServerPlayer)
-	 * @ensures \result ==> !(entity instanceof FakePlayer)
-	 */
-	public static boolean isValidMinionOwner(Entity entity) {
-		return entity instanceof ServerPlayer && !(entity instanceof FakePlayer);
-	}
-	
 	/**
 	 * Returns whether the entity with minion data {@code minionData} is outdated on minion holder {@code minionHolder}
 	 * @param minionHolder
@@ -54,10 +30,7 @@ public class MinionHelper {
 	 * @return
 	 */
 	public static boolean isOutdatedMinion(MinionHolder minionHolder, RingOfGatheringMinionData minionData) {
-		if (minionHolder.isInitialized()) {
-			return minionData.minionGeneration() < minionHolder.getInstance().getMinionState().getGeneration();
-		}
-		return false;
+		return isOutdatedMinion(minionHolder, minionData.minionGeneration());
 	}
 	// #endregion minion checks
 	
@@ -307,23 +280,13 @@ public class MinionHelper {
 		final IMinionState state = instance.getMinionState();
 		final IMinionEntityData entityData = instance.getEntityData();
 		
-		// Get entity type
-		final EntityType<?> entityType = entityData.getEntityType();
-		final CompoundTag entityNBT = entityData.getEntityNBT();
-
-		// Do passengers need reconstruction?
-		// I think maybe not, because we don't track passengers and can't prevent their duplication
-
-		// Construct entity
-		Entity entity = entityType.create(level);
+		// Reconstruct entity
+		Entity entity = reconstructEntity(level, entityData);
 		
 		if (entity == null) {
 			// Entity could not be constructed
 			return null;
 		}
-		
-		// Load the entity's data from nbt
-		entity.load(entityNBT);
 		
 		final long generation = state.getGeneration() + 1;
 		

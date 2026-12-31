@@ -21,7 +21,7 @@ public interface IMinionAccessor {
 	public UUID getUUID();
 
 	/**
-	 * {@return the minion's identifying data}
+	 * {@return the minion's status and generation}
 	 * @pure
 	 */
 	@Nonnull

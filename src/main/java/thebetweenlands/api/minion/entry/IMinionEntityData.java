@@ -2,9 +2,6 @@ package thebetweenlands.api.minion.entry;
 
 import javax.annotation.Nonnull;
 
-import org.jetbrains.annotations.UnknownNullability;
-
-import net.minecraft.core.Holder;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.EntityType;
@@ -20,7 +17,7 @@ public interface IMinionEntityData {
 	 * @return
 	 */
 	@Nonnull
-	public abstract EntityType<?> getEntityType();
+	public EntityType<?> getEntityType();
 
 	/**
 	 * Parsed entity type key of the minion.
@@ -28,7 +25,7 @@ public interface IMinionEntityData {
 	 * @return
 	 */
 	@Nonnull
-	public abstract ResourceKey<EntityType<?>> getEntityTypeKey();
+	public ResourceKey<EntityType<?>> getEntityTypeKey();
 
 	/**
 	 * If the entity is alive, this is the minion's NBT as of the last autosave.
