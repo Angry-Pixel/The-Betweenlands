@@ -32,6 +32,6 @@ public interface IMinionEntry {
 	 * @ensures this.isInitialized() <==> \result != null
 	 */
 	@Nullable
-	public IMinionInstance getInstance();
+	public IMinionAccessor getInstance();
 	
 }

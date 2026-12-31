@@ -1,0 +1,87 @@
+package thebetweenlands.api.minion.entry;
+
+import java.util.UUID;
+
+import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
+
+public interface IMinionAccessor {
+	// #region minion id
+	/**
+	 * The minion's UUID. This is different to an entity's UUID.
+	 * 
+	 * <p>
+	 * A minion that gets resummoned/resurrected <i>may</i> get assigned
+	 * a new Entity UUID, but its Minion UUID will remain the same.
+	 * </p>
+	 * 
+	 * @return
+	 */
+	@Nonnull
+	public UUID getUUID();
+
+	/**
+	 * {@return the minion's identifying data}
+	 * @pure
+	 */
+	@Nonnull
+	public IMinionState getMinionState();
+	// #endregion minion id
+	
+	// #region entity data
+	/**
+	 * Returns whether this minion entry contains fully parsed entity data
+	 * 
+	 * <p>
+	 * If the entity data is only partially parsed (e.g. entity type is {@code "erebus:grasshopper"},
+	 * but the mod adding that entity isn't loaded), then this will return {@code false}
+	 * </p>
+	 * @return
+	 * 
+	 * @pure
+	 * @ensures \result <==> (this.getEntityData() != null)
+	 */
+	public boolean hasEntityData();
+	
+	/**
+	 * Gets the entity data that is held by this minion entry
+	 * 
+	 * <p>Nonnull only when {@link #hasEntityData()} is {@code true}</p>
+	 * @return
+	 * 
+	 * @pure
+	 * @ensures this.hasEntityData() <==> (\result != null)
+	 */
+	@Nullable
+	public IMinionEntityData getEntityData();
+	// #endregion
+
+	// #region entity data
+	/**
+	 * Returns whether this minion entry contains fully parsed position data
+	 * 
+	 * <p>
+	 * If the position is only partially parsed (e.g. the dimension key
+	 * is {@code "aether:the_aether"}, but the mod/datapack adding that
+	 * dimension isn't loaded), then this will return {@code false}
+	 * </p>
+	 * @return
+	 * 
+	 * @pure
+	 * @ensures \result <==> (this.getPosition() != null)
+	 */
+	public boolean hasPosition();
+
+	/**
+	 * Gets the position data that is held by this minion entry
+	 * 
+	 * <p>Nonnull only when {@link #hasPosition()} is {@code true}</p>
+	 * @return
+	 * 
+	 * @pure
+	 * @ensures this.hasPosition() <==> (\result != null)
+	 */
+	@Nullable
+	public IMinionPosition getPosition();
+	// #endregion
+}

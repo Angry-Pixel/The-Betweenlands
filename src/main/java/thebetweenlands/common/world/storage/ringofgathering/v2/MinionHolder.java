@@ -12,7 +12,6 @@ import net.minecraft.util.VisibleForDebug;
 import net.minecraft.world.entity.Entity;
 import net.neoforged.neoforge.common.util.INBTSerializable;
 import thebetweenlands.api.minion.entry.IMinionEntry;
-import thebetweenlands.api.minion.entry.IMinionInstance;
 
 public final class MinionHolder implements INBTSerializable<CompoundTag>, IMinionEntry {
 	public static final String MINION_UUID_KEY = "uuid";
@@ -73,7 +72,7 @@ public final class MinionHolder implements INBTSerializable<CompoundTag>, IMinio
 		if (this.isInitialized()) {
 			Objects.requireNonNull(this.minionInstance);
 			
-			assert Objects.equals(this.uuid, this.minionInstance.getMinionState().getUUID());
+			assert Objects.equals(this.uuid, this.minionInstance.getUUID());
 			
 			assert this.minionInstance.isValid();
 			

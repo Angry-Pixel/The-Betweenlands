@@ -17,7 +17,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.common.util.FakePlayer;
-import thebetweenlands.api.minion.entry.IMinionInstance;
+import thebetweenlands.api.minion.entry.IMinionAccessor;
 import thebetweenlands.api.minion.entry.IMinionState;
 import thebetweenlands.api.storage.IOfflinePlayerDataManager;
 import thebetweenlands.common.component.entity.minion.MinionHelper;
@@ -159,7 +159,7 @@ public class RingOfGatheringItem extends RingItem {
 			minion.teleportTo(targetLevel, player.getX(), player.getY(), player.getZ(), Set.of(), minion.getYRot(), minion.getXRot());
 		} else if (minionEntry.isInitialized()) {
 			// The minion is unloaded or dead
-			IMinionInstance instance = minionEntry.getInstance();
+			IMinionAccessor instance = minionEntry.getInstance();
 			
 			final IMinionState state = instance.getMinionState();
 			

@@ -1,4 +1,4 @@
-package thebetweenlands.api.minion.entry;
+package thebetweenlands.common.world.storage.ringofgathering.v2;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -10,9 +10,15 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
-import thebetweenlands.common.world.storage.ringofgathering.v2.MinionStatus;
+import thebetweenlands.api.minion.entry.IMinionAccessor;
+import thebetweenlands.api.minion.entry.IMinionEntityData;
+import thebetweenlands.api.minion.entry.IMinionPosition;
+import thebetweenlands.api.minion.entry.IMinionState;
 
-public interface IMinionInstance {
+/**
+ * Mutable version of {@link IMinionAccessor}
+ */
+public interface IMinionInstance extends IMinionAccessor {
 	// The old version was becoming a bit of a nightmare,
 	// so I'm breaking up the fields to make it easier to reason about
 
