@@ -84,4 +84,44 @@ public interface IMinionAccessor {
 	@Nullable
 	public IMinionPosition getPosition();
 	// #endregion
+
+	// #region resummon handler
+	/**
+	 * {@return whether this minion entry contains a fully parsed summon handler}
+	 * 
+	 * @pure
+	 * @ensures (this.getMinionState().getStatus() == MinionStatus.UNLOADED) ==> (\result == true)
+	 * @ensures \result <==> (this.getSummonHandler() != null)
+	 */
+	public boolean hasSummonHandler();
+	
+	/**
+	 * {@return this minion entry's summon data}
+	 * 
+	 * @pure
+	 * @ensures this.hasSummonHandler() <==> (\result != null)
+	 */
+	@Nullable
+	public MinionSummonData<?> getSummonHandler();
+	// #endregion
+
+	// #region resurrection handler
+	/**
+	 * {@return whether this minion entry contains a fully parsed resurrection handler}
+	 * 
+	 * @pure
+	 * @ensures (this.getMinionState().getStatus() == MinionStatus.DEAD) ==> (\result == true)
+	 * @ensures \result <==> (this.getResurrectHandler() != null)
+	 */
+	public boolean hasResurrectHandler();
+	
+	/**
+	 * {@return this minion entry's resurrection data}
+	 * 
+	 * @pure
+	 * @ensures this.hasResurrectHandler() <==> (\result != null)
+	 */
+	@Nullable
+	public MinionResurrectionData<?> getResurrectHandler();
+	// #endregion
 }

@@ -26,6 +26,8 @@ import net.neoforged.neoforge.common.util.INBTSerializable;
 import thebetweenlands.api.minion.entry.IMinionEntityData;
 import thebetweenlands.api.minion.entry.IMinionPosition;
 import thebetweenlands.api.minion.entry.IMinionState;
+import thebetweenlands.api.minion.entry.MinionResurrectionData;
+import thebetweenlands.api.minion.entry.MinionSummonData;
 import thebetweenlands.common.TheBetweenlands;
 
 public final class MinionInstance implements INBTSerializable<CompoundTag>, IMinionInstance, IMinionState {
@@ -387,6 +389,34 @@ public final class MinionInstance implements INBTSerializable<CompoundTag>, IMin
 		assert isValid() : "class invariant";
 	}
 	// #endregion instance: position region
+	
+	// #region instance: resummon handler
+	@Override
+	public boolean hasSummonHandler() {
+		// TODO Auto-generated method stub
+		return false;
+	}
+
+	@Override
+	public MinionSummonData<?> getSummonHandler() {
+		// TODO Auto-generated method stub
+		return null;
+	}
+	// #endregion instance: resummon handler
+
+	// #region instance: resurrection handler
+	@Override
+	public boolean hasResurrectHandler() {
+		// TODO Auto-generated method stub
+		return false;
+	}
+
+	@Override
+	public MinionResurrectionData<?> getResurrectHandler() {
+		// TODO Auto-generated method stub
+		return null;
+	}
+	// #endregion instance: resurrection handler
 	
 	// #endregion IMinionInstance implementation
 
