@@ -12,6 +12,7 @@ import net.minecraft.util.VisibleForDebug;
 import net.minecraft.world.entity.Entity;
 import net.neoforged.neoforge.common.util.INBTSerializable;
 import thebetweenlands.api.minion.entry.IMinionEntry;
+import thebetweenlands.api.minion.entry.MinionStatus;
 
 public final class MinionHolder implements INBTSerializable<CompoundTag>, IMinionEntry {
 	public static final String MINION_UUID_KEY = "uuid";

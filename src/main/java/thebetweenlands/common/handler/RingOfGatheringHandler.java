@@ -27,6 +27,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 import thebetweenlands.api.minion.entry.IMinionPosition;
 import thebetweenlands.api.minion.entry.IMinionState;
+import thebetweenlands.api.minion.entry.MinionStatus;
 import thebetweenlands.common.TheBetweenlands;
 import thebetweenlands.common.component.entity.minion.MinionHelper;
 import thebetweenlands.common.component.entity.minion.RingOfGatheringMinionData;
@@ -35,7 +36,6 @@ import thebetweenlands.common.world.storage.ringofgathering.RingOfGatheringStora
 import thebetweenlands.common.world.storage.ringofgathering.v2.IMinionInstance;
 import thebetweenlands.common.world.storage.ringofgathering.v2.MinionHolder;
 import thebetweenlands.common.world.storage.ringofgathering.v2.MinionInstance;
-import thebetweenlands.common.world.storage.ringofgathering.v2.MinionStatus;
 import thebetweenlands.common.world.storage.ringofgathering.v2.RingOfGatheringData;
 
 public class RingOfGatheringHandler {

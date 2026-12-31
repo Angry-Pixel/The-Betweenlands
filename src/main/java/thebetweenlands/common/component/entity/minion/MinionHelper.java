@@ -12,12 +12,12 @@ import net.minecraft.world.level.LevelAccessor;
 import thebetweenlands.api.minion.MinionHelperApi;
 import thebetweenlands.api.minion.entry.IMinionEntityData;
 import thebetweenlands.api.minion.entry.IMinionState;
+import thebetweenlands.api.minion.entry.MinionStatus;
 import thebetweenlands.common.registries.AttachmentRegistry;
 import thebetweenlands.common.world.storage.ringofgathering.RingOfGatheringStorageManager;
 import thebetweenlands.common.world.storage.ringofgathering.v2.IMinionInstance;
 import thebetweenlands.common.world.storage.ringofgathering.v2.MinionHolder;
 import thebetweenlands.common.world.storage.ringofgathering.v2.MinionInstance;
-import thebetweenlands.common.world.storage.ringofgathering.v2.MinionStatus;
 import thebetweenlands.common.world.storage.ringofgathering.v2.RingOfGatheringData;
 
 public class MinionHelper extends MinionHelperApi {

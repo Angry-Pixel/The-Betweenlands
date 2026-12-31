@@ -19,13 +19,13 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import thebetweenlands.api.minion.entry.IMinionAccessor;
 import thebetweenlands.api.minion.entry.IMinionState;
+import thebetweenlands.api.minion.entry.MinionStatus;
 import thebetweenlands.api.storage.IOfflinePlayerDataManager;
 import thebetweenlands.common.component.entity.minion.MinionHelper;
 import thebetweenlands.common.config.BetweenlandsConfig;
 import thebetweenlands.common.handler.OfflinePlayerDataHandler;
 import thebetweenlands.common.registries.DataComponentRegistry;
 import thebetweenlands.common.world.storage.ringofgathering.v2.MinionHolder;
-import thebetweenlands.common.world.storage.ringofgathering.v2.MinionStatus;
 import thebetweenlands.common.world.storage.ringofgathering.v2.RingOfGatheringData;
 
 public class RingOfGatheringItem extends RingItem {

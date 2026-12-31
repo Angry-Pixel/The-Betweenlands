@@ -27,6 +27,7 @@ import thebetweenlands.api.minion.entry.IMinionEntityData;
 import thebetweenlands.api.minion.entry.IMinionPosition;
 import thebetweenlands.api.minion.entry.IMinionState;
 import thebetweenlands.api.minion.entry.MinionResurrectionData;
+import thebetweenlands.api.minion.entry.MinionStatus;
 import thebetweenlands.api.minion.entry.MinionSummonData;
 import thebetweenlands.common.TheBetweenlands;
 

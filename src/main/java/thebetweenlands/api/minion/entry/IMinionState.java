@@ -2,8 +2,6 @@ package thebetweenlands.api.minion.entry;
 
 import javax.annotation.Nonnull;
 
-import thebetweenlands.common.world.storage.ringofgathering.v2.MinionStatus;
-
 /**
  * Getters for fields necessary to identify a minion
  */

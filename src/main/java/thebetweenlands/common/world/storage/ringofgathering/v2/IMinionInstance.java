@@ -14,6 +14,7 @@ import thebetweenlands.api.minion.entry.IMinionAccessor;
 import thebetweenlands.api.minion.entry.IMinionEntityData;
 import thebetweenlands.api.minion.entry.IMinionPosition;
 import thebetweenlands.api.minion.entry.IMinionState;
+import thebetweenlands.api.minion.entry.MinionStatus;
 
 /**
  * Mutable version of {@link IMinionAccessor}
