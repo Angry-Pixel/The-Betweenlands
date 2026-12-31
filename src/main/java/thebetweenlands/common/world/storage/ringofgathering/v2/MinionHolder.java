@@ -232,5 +232,12 @@ public final class MinionHolder implements INBTSerializable<CompoundTag> {
 			this.minionInstance = MinionInstance.deserialize(provider, nbt);
 		}
 	}
+	
+	public void onReloadRegistries(Provider provider) {
+		if (this.isInitialized()) {
+			this.minionInstance.reloadEntries(provider);
+		}
+	}
 	// #endregion serialization
+
 }

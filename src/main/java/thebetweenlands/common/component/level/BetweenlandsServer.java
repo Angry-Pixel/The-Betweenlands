@@ -3,6 +3,7 @@ package thebetweenlands.common.component.level;
 import java.util.Objects;
 
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.RunningOnDifferentThreadException;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.LevelAccessor;
 import net.neoforged.neoforge.attachment.IAttachmentHolder;
@@ -21,7 +22,7 @@ import thebetweenlands.common.world.storage.ringofgathering.RingOfGatheringStora
  * across singleplayer worlds or get accessed from the client
  * </p>
  */
-public class BetweenlandsServer {
+public final class BetweenlandsServer {
 	private final ServerLevel level;
 	private final MinecraftServer server;
 	
@@ -129,6 +130,15 @@ public class BetweenlandsServer {
 	 */
 	public MinecraftServer getMinecraftServer() {
 		return this.server;
+	}
+	
+	/**
+	 * Ensures that we are running on the correct server thread
+	 */
+	public void ensureOnServerThread() {
+		if (!this.server.isSameThread()) {
+			throw RunningOnDifferentThreadException.RUNNING_ON_DIFFERENT_THREAD;
+		}
 	}
 	
 	/**

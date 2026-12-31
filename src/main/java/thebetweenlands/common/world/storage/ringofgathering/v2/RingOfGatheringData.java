@@ -204,6 +204,16 @@ public class RingOfGatheringData implements INBTSerializable<CompoundTag> {
 	
 	
 	// #region serialization
+	/**
+	 * Reloads all registry data in all existing minion entries
+	 * @param provider
+	 */
+	public void onReloadRegistries(Provider provider) {
+		for (MinionHolder minionEntry : this.minionData.values()) {
+			minionEntry.onReloadRegistries(provider);
+		}
+	}
+	
 	@Override
 	@Nonnull
 	public CompoundTag serializeNBT(Provider provider) {

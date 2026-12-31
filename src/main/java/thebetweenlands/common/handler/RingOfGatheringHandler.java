@@ -2,7 +2,9 @@ package thebetweenlands.common.handler;
 
 import java.util.Objects;
 
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
@@ -15,12 +17,14 @@ import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
 import thebetweenlands.common.TheBetweenlands;
 import thebetweenlands.common.component.entity.minion.MinionHelper;
 import thebetweenlands.common.component.entity.minion.RingOfGatheringMinionData;
@@ -41,6 +45,7 @@ public class RingOfGatheringHandler {
 		
 		NeoForge.EVENT_BUS.addListener(RingOfGatheringHandler::onServerTick);
 		NeoForge.EVENT_BUS.addListener(RingOfGatheringHandler::onWorldSave);
+		NeoForge.EVENT_BUS.addListener(RingOfGatheringHandler::onDataReload);
 		
 		NeoForge.EVENT_BUS.addListener(RingOfGatheringHandler::onEntityLoad);
 		NeoForge.EVENT_BUS.addListener(RingOfGatheringHandler::onEntityRemoved);
@@ -83,6 +88,32 @@ public class RingOfGatheringHandler {
 		
 		if (storageManager != null && storageManager.isStorageLevel(level)) {
 			storageManager.cleanupStorage();
+		}
+	}
+	
+	/**
+	 * Causes the storage manager to reload the data in all loaded entries.
+	 * Triggered on server reload (e.g. datapack reload)
+	 * @param event
+	 */
+	public static void onDataReload(AddReloadListenerEvent event) {
+		// TODO I don't think the event includes the server initiating the reload
+		//      So we have to use ServerLifecycleHooks instead
+		MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+		
+		if (server != null) {
+			RingOfGatheringStorageManager storageManager = RingOfGatheringStorageManager.getStorageManager(server);
+			
+			// Okay so how this goes down is simple:
+			// 1. This event is called at some point on one of the worker threads
+			// 2. You create a reload listener and add it via event.addListener(...)
+			// 3. The listener is called *once* on the main thread, post-reload
+			// 4. The listener is never called again
+			
+			// "All built-in and dynamic registries are loaded and frozen by this point."
+			final RegistryAccess registryAccess = event.getRegistryAccess();
+			
+			event.addListener(storageManager.createReloadListener(registryAccess));
 		}
 	}
 	// #endregion world/server storage events
@@ -513,7 +544,7 @@ public class RingOfGatheringHandler {
 		
 		assert minionHolder.isValid() : "postcondition";
 	}
-
+	
 	public static void onPlayerSave(PlayerEvent.SaveToFile event) {
 		// Updates hasRingEquipped
 		

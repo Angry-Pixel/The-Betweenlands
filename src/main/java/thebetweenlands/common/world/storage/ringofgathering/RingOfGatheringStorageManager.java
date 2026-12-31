@@ -10,10 +10,17 @@ import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ReferenceArraySet;
 import it.unimi.dsi.fastutil.objects.ReferenceSet;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.RunningOnDifferentThreadException;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.packs.resources.PreparableReloadListener;
+import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.storage.DimensionDataStorage;
+import thebetweenlands.common.TheBetweenlands;
 import thebetweenlands.common.component.entity.minion.RingOfGatheringMinionData;
 import thebetweenlands.common.component.level.BetweenlandsServer;
 import thebetweenlands.common.world.storage.ringofgathering.v2.MinionHolder;
@@ -151,6 +158,12 @@ public class RingOfGatheringStorageManager {
 			blServer == blServer2 &&
 			this.level == blServer.getServerLevel()
 		);
+	}
+	
+	private void ensureOnServerThread() {
+		if (!this.server.isSameThread()) {
+			throw RunningOnDifferentThreadException.RUNNING_ON_DIFFERENT_THREAD;
+		}
 	}
 	
 	private DimensionDataStorage getDataStorage() {
@@ -296,4 +309,32 @@ public class RingOfGatheringStorageManager {
 		
 	}
 	// #endregion storage handling
+
+	public PreparableReloadListener createReloadListener(RegistryAccess registryAccess) {
+		// This is called on one of the worker threads
+		return new ResourceManagerReloadListener() {
+			@Override
+			public void onResourceManagerReload(ResourceManager resourceManager) {
+				RingOfGatheringStorageManager.this.onResourceReload(registryAccess);
+			}
+		};
+	}
+	
+	public void onResourceReload(HolderLookup.Provider registries) {
+		this.ensureOnServerThread();
+		
+		// This is called on the main server thread
+//		TheBetweenlands.LOGGER.info("Ring of Gathering Storage Manager resource reload {}", Thread.currentThread().getName());
+		
+		for (RingOfGatheringStorage storage : this.loadedStorage.values()) {
+			if (storage != null) {
+				RingOfGatheringData userData = storage.getUserData();
+				try {
+					userData.onReloadRegistries(registries);
+				} catch (Exception e) {
+					TheBetweenlands.LOGGER.error("Failed to reload minion registry data for player {}", userData.playerUUID, e);
+				}
+			}
+		}
+	}
 }
