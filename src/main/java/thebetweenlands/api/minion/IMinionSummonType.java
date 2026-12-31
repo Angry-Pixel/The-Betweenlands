@@ -8,8 +8,8 @@ import com.mojang.serialization.Codec;
 
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import thebetweenlands.api.minion.entry.IMinionEntityData;
 import thebetweenlands.api.minion.entry.IMinionEntry;
-import thebetweenlands.common.world.storage.ringofgathering.v2.IMinionEntityData;
 
 /**
  * Used for summoning non-dead minions back to the player when the Ring of Gathering is activated.
@@ -35,6 +35,10 @@ public interface IMinionSummonType<T> {
 	 * @param minionEntry the minion entry for the minion being summoned
 	 * @param entityData  the entity data associated with this minion
 	 * @return the minion entity that was teleported to the summoner, or {@code null} if the summon failed
+	 * 
+	 * @requires minionEntry.isInitialized()
+	 * @requires minionEntry.getInstance().hasEntityData()
+	 * @requires minionEntry.getInstance().getEntityData() == entityData
 	 */
 	@Nullable
 	public Entity teleportUnloadedMinion(T config, ServerPlayer summoner, IMinionEntry minionEntry, IMinionEntityData entityData);

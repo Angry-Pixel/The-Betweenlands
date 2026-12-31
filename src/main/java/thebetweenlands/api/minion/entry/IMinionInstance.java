@@ -1,4 +1,4 @@
-package thebetweenlands.common.world.storage.ringofgathering.v2;
+package thebetweenlands.api.minion.entry;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -10,6 +10,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
+import thebetweenlands.common.world.storage.ringofgathering.v2.MinionStatus;
 
 public interface IMinionInstance {
 	// The old version was becoming a bit of a nightmare,

@@ -23,6 +23,10 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.common.util.INBTSerializable;
+import thebetweenlands.api.minion.entry.IMinionEntityData;
+import thebetweenlands.api.minion.entry.IMinionInstance;
+import thebetweenlands.api.minion.entry.IMinionPosition;
+import thebetweenlands.api.minion.entry.IMinionState;
 import thebetweenlands.common.TheBetweenlands;
 
 public final class MinionInstance implements INBTSerializable<CompoundTag>, IMinionInstance, IMinionState {

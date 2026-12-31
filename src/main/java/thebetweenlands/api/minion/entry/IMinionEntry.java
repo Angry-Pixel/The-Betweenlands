@@ -5,8 +5,6 @@ import java.util.UUID;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
-import thebetweenlands.common.world.storage.ringofgathering.v2.IMinionInstance;
-
 public interface IMinionEntry {
 	
 	/**

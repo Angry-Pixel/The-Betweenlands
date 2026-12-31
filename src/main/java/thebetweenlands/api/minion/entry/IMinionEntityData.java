@@ -1,4 +1,4 @@
-package thebetweenlands.common.world.storage.ringofgathering.v2;
+package thebetweenlands.api.minion.entry;
 
 import javax.annotation.Nonnull;
 
