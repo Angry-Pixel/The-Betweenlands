@@ -8,8 +8,8 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import thebetweenlands.api.minion.IMinionSummonType;
-import thebetweenlands.api.minion.entry.IMinionEntityData;
 import thebetweenlands.api.minion.entry.IMinionEntry;
+import thebetweenlands.api.minion.entry.data.IMinionEntityData;
 import thebetweenlands.util.ExtraCodecs;
 
 /**

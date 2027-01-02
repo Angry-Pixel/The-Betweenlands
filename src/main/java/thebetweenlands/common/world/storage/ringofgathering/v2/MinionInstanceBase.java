@@ -10,10 +10,10 @@ import net.minecraft.util.VisibleForDebug;
 import net.minecraft.world.entity.Entity;
 import thebetweenlands.api.minion.IMinionResurrectionType;
 import thebetweenlands.api.minion.IMinionSummonType;
-import thebetweenlands.api.minion.entry.IMinionState;
-import thebetweenlands.api.minion.entry.MinionResurrectionData;
 import thebetweenlands.api.minion.entry.MinionStatus;
-import thebetweenlands.api.minion.entry.MinionSummonData;
+import thebetweenlands.api.minion.entry.data.IMinionState;
+import thebetweenlands.api.minion.entry.data.MinionResurrectionData;
+import thebetweenlands.api.minion.entry.data.MinionSummonData;
 
 /**
  * Base class for handling all the state management around {@link #status}

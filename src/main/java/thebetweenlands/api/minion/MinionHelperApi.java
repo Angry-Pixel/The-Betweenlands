@@ -12,8 +12,8 @@ import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import thebetweenlands.api.capability.BLCapabilities;
 import thebetweenlands.api.capability.minion.IRingOfGatheringMinion;
-import thebetweenlands.api.minion.entry.IMinionEntityData;
 import thebetweenlands.api.minion.entry.IMinionEntry;
+import thebetweenlands.api.minion.entry.data.IMinionEntityData;
 
 public class MinionHelperApi {
 

@@ -3,6 +3,12 @@ package thebetweenlands.api.minion.entry;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
+import thebetweenlands.api.minion.entry.data.IMinionEntityData;
+import thebetweenlands.api.minion.entry.data.IMinionPosition;
+import thebetweenlands.api.minion.entry.data.IMinionState;
+import thebetweenlands.api.minion.entry.data.MinionResurrectionData;
+import thebetweenlands.api.minion.entry.data.MinionSummonData;
+
 public interface IMinionAccessor extends IMinionUUID {
 	/**
 	 * {@return the minion's status and generation}

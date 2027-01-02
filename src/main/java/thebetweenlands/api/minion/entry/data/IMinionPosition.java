@@ -1,4 +1,4 @@
-package thebetweenlands.api.minion.entry;
+package thebetweenlands.api.minion.entry.data;
 
 import javax.annotation.Nonnull;
 

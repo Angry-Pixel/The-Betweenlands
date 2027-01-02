@@ -8,8 +8,8 @@ import com.mojang.serialization.Codec;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
-import thebetweenlands.api.minion.entry.IMinionEntityData;
 import thebetweenlands.api.minion.entry.IMinionEntry;
+import thebetweenlands.api.minion.entry.data.IMinionEntityData;
 
 /**
  * Used for summoning non-dead minions back to the player when the Ring of Gathering is activated.
