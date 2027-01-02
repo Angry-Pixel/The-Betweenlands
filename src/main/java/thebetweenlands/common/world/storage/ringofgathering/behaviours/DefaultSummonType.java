@@ -7,8 +7,8 @@ import com.mojang.serialization.Codec;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import thebetweenlands.api.minion.IMinionEntryAccess;
 import thebetweenlands.api.minion.IMinionSummonType;
-import thebetweenlands.api.minion.entry.IMinionEntry;
 import thebetweenlands.api.minion.entry.data.IMinionEntityData;
 import thebetweenlands.util.ExtraCodecs;
 
@@ -18,8 +18,8 @@ import thebetweenlands.util.ExtraCodecs;
 public class DefaultSummonType implements IMinionSummonType<Tag> {
 	
 	@Override
-	public boolean teleportUnloadedMinion(Tag config, ServerPlayer summoner, IMinionEntry minionEntry, IMinionEntityData entityData, Consumer<Entity> minionUpdater) {
-		return IMinionSummonType.teleportUnloadedMinionDefault(summoner, minionEntry, entityData, minionUpdater);
+	public void teleportUnloadedMinion(Tag config, IMinionEntryAccess minionEntry, ServerPlayer summoner, IMinionEntityData entityData, Consumer<Entity> minionUpdater) {
+		IMinionSummonType.teleportUnloadedMinionDefault(minionEntry, summoner, entityData, minionUpdater);
 	}
 
 	@Override
