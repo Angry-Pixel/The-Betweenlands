@@ -60,7 +60,7 @@ public class MinionHelperApi {
 	 * 
 	 * @param level      the level that the entity is created with respect to
 	 * @param entityData the entity data to reconstruct the minion from
-	 * @return
+	 * @return the reconstructed entity, or {@code null} if reconstruction failed
 	 */
 	@Nullable
 	public static Entity reconstructEntity(Level level, IMinionEntityData entityData) {
