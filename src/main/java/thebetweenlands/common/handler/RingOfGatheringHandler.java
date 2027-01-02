@@ -2,6 +2,8 @@ package thebetweenlands.common.handler;
 
 import java.util.Objects;
 
+import javax.annotation.Nonnull;
+
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -25,6 +27,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
+import thebetweenlands.api.capability.minion.IRingOfGatheringMinion;
 import thebetweenlands.api.minion.entry.MinionStatus;
 import thebetweenlands.api.minion.entry.data.IMinionPosition;
 import thebetweenlands.api.minion.entry.data.IMinionState;
@@ -188,15 +191,12 @@ public class RingOfGatheringHandler {
 	}
 
 	public static void onEntityLoad(EntityJoinLevelEvent event) {
-		if (event.isCanceled()) return;
-		
 		final Level level = event.getLevel();
 		final Entity entity = event.getEntity();
 		final RingOfGatheringMinionData minionData;
 		
-		if (level.isClientSide() || entity.isRemoved() || (minionData = MinionHelper.getMinionData(entity)) == null) {
+		if (level.isClientSide() || (minionData = MinionHelper.getMinionData(entity)) == null) {
 			// Only run on the server
-			// Do not run for entities that are already removed
 			// Only run with valid minions
 			return;
 		}
@@ -204,6 +204,19 @@ public class RingOfGatheringHandler {
 		assert minionData.isValid() : "getMinionData postcondition";
 		
 		RingOfGatheringData ownerData = RingOfGatheringStorageManager.getOwnerData(level, minionData);
+		
+		if (event.isCanceled() || entity.isRemoved()) {
+			// Minion is not going to be added to the dimension
+			MinionHolder minionHolder = ownerData.getMinionHolderOrNull(minionData.minionUuid());
+			
+			if (minionHolder != null && minionHolder.isInitialized()) {
+				// TODO mark UNLOADED if ALIVE and <entity> was the active entity
+			}
+
+			// Do not run for entities that are already removed or are not being added
+			return;
+		}
+		
 		MinionHolder minionHolder = ownerData.getOrCreateMinionHolder(minionData);
 		
 		if (!minionHolder.isInitialized()) {
@@ -242,6 +255,11 @@ public class RingOfGatheringHandler {
 			
 			final boolean isAlive = entity.isAlive();
 			final MinionStatus status = isAlive ? MinionStatus.ALIVE : MinionStatus.DEAD;
+			
+			if (entity.isAlive()) {
+				instance.setAlive(entity);
+			}
+			// TODO rework
 			
 			if (isAlive) {
 				// Set the active entity in the minion holder
@@ -508,7 +526,7 @@ public class RingOfGatheringHandler {
 		}
 
 		assert minionHolder.isValid() : "precondition";
-		
+
 		boolean hasRingEquipped = ownerData.checkHasRingEquipped(level.getServer());
 		
 		// TODO need to make sure hasRingEquipped is being respected
@@ -520,12 +538,16 @@ public class RingOfGatheringHandler {
 				minionHolder.getUUID(), minionHolder.getActiveEntity(), entity
 			);
 		}
+
+		@Nonnull
+		IRingOfGatheringMinion minionCap = MinionHelper.getMinionCapability(level, entity);
 		
 		// Get the loaded minion instance
 		IMinionInstance instance = minionHolder.getInstance();
 		
 		// Update the minion entry
-		instance.setStatus(MinionStatus.DEAD, minionData.minionGeneration());
+		instance.setDead(minionCap);
+		instance.setGeneration(minionData.minionGeneration());
 		instance.setPosition(level.dimension(), entity.chunkPosition());
 		instance.setEntityData(entity);
 		
