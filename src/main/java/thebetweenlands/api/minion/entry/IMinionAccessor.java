@@ -9,6 +9,9 @@ import thebetweenlands.api.minion.entry.data.IMinionState;
 import thebetweenlands.api.minion.entry.data.MinionResurrectionData;
 import thebetweenlands.api.minion.entry.data.MinionSummonData;
 
+/**
+ * Read-only minion data contained by a minion entry.
+ */
 public interface IMinionAccessor extends IMinionUUID {
 	/**
 	 * {@return the minion's status and generation}

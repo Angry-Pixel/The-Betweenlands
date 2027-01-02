@@ -23,7 +23,7 @@ public interface IMinionState {
 	/**
 	 * The minion's "generation".<br>
 	 * The generation is incremented every time the minion is recreated from NBT,
-	 * and can be used to identify and remove duplicate minions.
+	 * and is used to identify and remove duplicate minions.
 	 * 
 	 * <p>
 	 * I'm not planning on adding integer overflow handling because there's no way one minion gets

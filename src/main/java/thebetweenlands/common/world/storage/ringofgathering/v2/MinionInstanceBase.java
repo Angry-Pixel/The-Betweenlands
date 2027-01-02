@@ -139,7 +139,7 @@ public abstract class MinionInstanceBase implements IMinionState, IMinionInstanc
 	
 	// #region status setters
 	@Override
-	public void setAlive(Entity entity, long generation) {
+	public void setAlive(Entity entity) {
 		this.setActiveEntity(entity);
 		this.status = MinionStatus.ALIVE;
 		
@@ -147,7 +147,7 @@ public abstract class MinionInstanceBase implements IMinionState, IMinionInstanc
 	}
 	
 	@Override
-	public <T> void setUnloaded(IMinionSummonType<T> type, T config, long generation) {
+	public <T> void setUnloaded(IMinionSummonType<T> type, T config) {
 		this.setSummonHandler(type, config);
 		this.status = MinionStatus.UNLOADED;
 		
@@ -155,7 +155,7 @@ public abstract class MinionInstanceBase implements IMinionState, IMinionInstanc
 	}
 	
 	@Override
-	public <T> void setDead(IMinionResurrectionType<T> type, T config, long generation) {
+	public <T> void setDead(IMinionResurrectionType<T> type, T config) {
 		this.setResurrectHandler(type, config);
 		this.status = MinionStatus.DEAD;
 		

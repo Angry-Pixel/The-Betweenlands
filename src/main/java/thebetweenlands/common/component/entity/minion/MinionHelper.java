@@ -294,7 +294,8 @@ public class MinionHelper extends MinionHelperApi {
 		entity.setData(AttachmentRegistry.RING_OF_GATHERING_MINION_DATA, new RingOfGatheringMinionData(player.getUUID(), minionEntry.getUUID(), generation));
 
 		// Update minion data
-		instance.setAlive(entity, generation);
+		instance.setAlive(entity);
+		instance.setGeneration(generation);
 		
 		return entity;
 	}
