@@ -1,5 +1,6 @@
 package thebetweenlands.api.minion;
 
+import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
 import net.minecraft.nbt.CompoundTag;
@@ -9,6 +10,8 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.common.util.FakePlayer;
+import thebetweenlands.api.capability.BLCapabilities;
+import thebetweenlands.api.capability.minion.IRingOfGatheringMinion;
 import thebetweenlands.api.minion.entry.IMinionEntityData;
 import thebetweenlands.api.minion.entry.IMinionEntry;
 
@@ -82,4 +85,15 @@ public class MinionHelperApi {
 		return entity;
 	}
 	// #endregion minion checks
+	
+	/**
+	 * Gets the minion capability provided by the entity.
+	 * @param level
+	 * @param entity
+	 * @return
+	 */
+	@Nullable
+	public static IRingOfGatheringMinion getMinionCapability(@Nonnull Level level, @Nonnull Entity entity) {
+		return BLCapabilities.RingOfGatheringMinion.ENTITY.getCapability(entity, null);
+	}
 }
