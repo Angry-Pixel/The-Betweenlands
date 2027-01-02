@@ -8,8 +8,9 @@ import thebetweenlands.api.BLRegistries;
 import thebetweenlands.api.minion.IMinionResurrectionType;
 import thebetweenlands.api.minion.IMinionSummonType;
 import thebetweenlands.common.TheBetweenlands;
-import thebetweenlands.common.world.storage.ringofgathering.behaviours.DefaultSummonType;
-import thebetweenlands.common.world.storage.ringofgathering.behaviours.ReconstructMinionSummonType;
+import thebetweenlands.common.world.storage.ringofgathering.resurrect.DefaultResurrectionType;
+import thebetweenlands.common.world.storage.ringofgathering.summon.DefaultSummonType;
+import thebetweenlands.common.world.storage.ringofgathering.summon.ReconstructMinionSummonType;
 
 public class RingOfGatheringRegistry {
 
@@ -28,6 +29,7 @@ public class RingOfGatheringRegistry {
 		public static final DeferredRegister<IMinionResurrectionType<?>> RESURRECTION_TYPES = DeferredRegister.create(BLRegistries.MINION_RESURRECTION_TYPE, TheBetweenlands.ID);
 
 		// INVALID. Preserves the existing config in the case that we couldn't parse the resurrection type from NBT
+		public static final DeferredHolder<IMinionResurrectionType<?>, IMinionResurrectionType<Tag>> INVALID = RESURRECTION_TYPES.register("invalid", DefaultResurrectionType::new);
 		
 		// Reconstructs the entity from entity data, and teleports it to the animator. Config is the animator repair cost.
 		

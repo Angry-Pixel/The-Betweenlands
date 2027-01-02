@@ -1,4 +1,4 @@
-package thebetweenlands.common.world.storage.ringofgathering.behaviours;
+package thebetweenlands.common.world.storage.ringofgathering.summon;
 
 import java.util.function.Consumer;
 
