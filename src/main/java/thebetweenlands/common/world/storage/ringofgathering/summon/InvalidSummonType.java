@@ -15,11 +15,36 @@ import thebetweenlands.util.ExtraCodecs;
 /**
  * This is a fallback type that preserves the old config if we cannot parse the serialized summon type
  */
-public class DefaultSummonType implements IMinionSummonType<Tag> {
+public class InvalidSummonType implements IMinionSummonType<Tag> {
+	public static final InvalidSummonType INSTANCE = new InvalidSummonType();
+
+	/**
+	 * {@return the invalid summon type instance}
+	 */
+	public static InvalidSummonType instance() {
+		return INSTANCE;
+	}
+	
+	/**
+	 * {@return if {@code type} is the invalid summon type}
+	 * @param type
+	 */
+	public static boolean isInvalid(IMinionSummonType<?> type) {
+		return type == INSTANCE;
+	}
+	
+	private InvalidSummonType() {
+		// Only one instance
+	}
+	
+	@Override
+	public void teleportAliveMinion(Tag config, IMinionEntryAccess minionEntry, ServerPlayer summoner, Entity minion) {
+		// NO-OP
+	}
 	
 	@Override
 	public void teleportUnloadedMinion(Tag config, IMinionEntryAccess minionEntry, ServerPlayer summoner, IMinionEntityData entityData, Consumer<Entity> minionUpdater) {
-		IMinionSummonType.teleportUnloadedMinionDefault(minionEntry, summoner, entityData, minionUpdater);
+		// NO-OP
 	}
 
 	@Override

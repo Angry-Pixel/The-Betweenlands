@@ -64,10 +64,12 @@ import thebetweenlands.common.capability.lifecrystal.DamageLifeCrystalHandler;
 import thebetweenlands.common.capability.lifecrystal.DamageLifeCrystalHandler.ChargeType;
 import thebetweenlands.common.capability.lifecrystal.DamageLifeCrystalHandler.DrainType;
 import thebetweenlands.common.capability.lifecrystal.DataLifeCrystalHandler;
+import thebetweenlands.common.capability.minion.EmptyMinionHandler;
 import thebetweenlands.common.command.AspectCommand;
 import thebetweenlands.common.command.EventCommand;
 import thebetweenlands.common.command.GenerateAnadiaCommand;
 import thebetweenlands.common.command.ResetAspectsCommand;
+import thebetweenlands.common.component.entity.minion.MinionHelper;
 import thebetweenlands.common.datagen.BLAdvancementGenerator;
 import thebetweenlands.common.datagen.BLAtlasProvider;
 import thebetweenlands.common.datagen.BLBlockStateProvider;
@@ -400,6 +402,11 @@ public class CommonRegistrationEvents {
 		for(Item item : BuiltInRegistries.ITEM) {
 			event.registerItem(BLCapabilities.LifeCrystalHandler.ITEM, (object, context) -> DataLifeCrystalHandler.createIfValid(object, false), item);
 			event.registerItem(BLCapabilities.CorrosionHandler.ITEM, DefaultCorrosionHandler::createIfCorrodible, item);
+		}
+		
+		for (EntityType<?> entityType : BuiltInRegistries.ENTITY_TYPE) {
+			// Default minion handler that does nothing
+			event.registerEntity(BLCapabilities.RingOfGatheringMinion.ENTITY, entityType, (object, context) -> MinionHelper.getMinionData(object) != null ? EmptyMinionHandler.INSTANCE : null);
 		}
 	}
 }
